@@ -1,0 +1,26 @@
+# my-invitations app. Secrets stay in ./.env (not in git, not in the image).
+# Data dirs are bind-mounted at the same paths the app defaults to; they hold
+# account numbers / personal info, so they stay outside the image and the repo.
+x-data-volumes: &data-volumes
+  - /root/.my-invitations-accounts:/root/.my-invitations-accounts
+  - /root/.my-invitations-configs:/root/.my-invitations-configs
+  - /root/.my-invitations-contacts:/root/.my-invitations-contacts
+  - /root/.my-invitations-meta:/root/.my-invitations-meta
+services:
+  my-invitations:
+    build: .
+    image: my-invitations:local
+    container_name: my-invitations
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8006:8006"
+    volumes: *data-volumes
+  # Daily expired-invitation cleanup; run by my-invitations-cleanup-docker.timer
+  # (`docker compose run --rm cleanup`). Not started by `up`.
+  cleanup:
+    image: my-invitations:local
+    profiles: ["cron"]
+    env_file: .env
+    command: ["node", "scripts/cleanupExpiredInvitations.mjs"]
+    volumes: *data-volumes
