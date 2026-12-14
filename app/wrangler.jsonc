@@ -24,6 +24,7 @@
   "vars": {
     "R2_PUBLIC_URL": "https://pub-82dd28b7c0a8473dae2955ceaec9accc.r2.dev",
     "R2_OBJECT_PREFIX": "my-invitations",
-    "MAIL_FROM": "noreply@dongqdev.com"
+    "MAIL_FROM": "noreply@dongqdev.com",
+    "MY_INVITATIONS_API_BASE_URL": "https://invite.dongqdev.com"
   }
 }
