@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   createEmptyInvitationFormData,
+  PARENT_KEYS,
   PARENT_LABELS,
+  PHONE_KEYS,
   PHONE_LABELS,
   type InvitationFormData,
   type ParentInfo,
@@ -151,6 +153,40 @@ function loadDaumPostcodeScript(): Promise<void> {
     });
   }
   return daumPostcodeLoadPromise;
+}
+
+/** 작성 중(사용자가 최소 1개 필드라도 채웠는지) 여부 — 뒤로가기 이탈 경고 발동 조건.
+ * 테스트 자동입력도 값이 채워진 상태라 작성 중으로 본다. */
+function isFormDirty(data: InvitationFormData): boolean {
+  return Boolean(
+    data.mainImage ||
+    data.mainImagePreviewUrl ||
+    data.galleryImages.length > 0 ||
+    data.title.trim() ||
+    data.content.trim() ||
+    data.weddingDateTime ||
+    data.groomName.trim() ||
+    data.brideName.trim() ||
+    data.venueName.trim() ||
+    data.venueHall.trim() ||
+    data.venueAddress.trim() ||
+    data.venueFloor.trim() ||
+    data.venueSubway.trim() ||
+    data.venueLat ||
+    data.venueLng ||
+    data.infoSubway.trim() ||
+    data.infoBus.trim() ||
+    data.infoParking.trim() ||
+    data.infoMeal.trim() ||
+    PARENT_KEYS.some(
+      (k) =>
+        data[k].name.trim() ||
+        data[k].account.bank.trim() ||
+        data[k].account.holder.trim() ||
+        data[k].account.accountNumber.trim(),
+    ) ||
+    PHONE_KEYS.some((k) => data.phones[k].trim()),
+  );
 }
 
 function countCompletedRequiredFields(data: InvitationFormData): number {
@@ -489,12 +525,15 @@ interface InvitationFormProps {
   /** 'create'(기본): 신규 생성 — 이름 입력 시 자동채움 동작. 'edit': 기존 값을 그대로
    * 보여주고 자동채움은 적용하지 않는다. */
   mode?: 'create' | 'edit';
+  /** 작성 중 여부가 바뀔 때 알린다(생성 흐름의 이탈 경고 가드가 구독). */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export default function InvitationForm({
   onSubmitSuccess,
   initialData,
   mode = 'create',
+  onDirtyChange,
 }: InvitationFormProps) {
   // 신규 생성 흐름에서만 이름 기반 자동채움을 적용한다(수정 모드는 기존 값 보존).
   const prefillMode = mode === 'create';
@@ -547,6 +586,12 @@ export default function InvitationForm({
   const step = STEPS[stepIndex];
   const allErrors = validateInvitationForm(formData);
   const readyToSubmit = isReadyToSubmit(formData);
+  const dirty = isFormDirty(formData);
+
+  // 작성 중 여부를 상위(이탈 경고 가드)에 알린다. 파생값 변화에만 반응한다.
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const completedRequiredSteps = STEPS.filter(
     (s) => s.required && stepIsComplete(formData, s.id),
   ).length;
