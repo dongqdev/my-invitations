@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   createEmptyInvitationFormData,
+  createTestInvitationFormData,
   PARENT_KEYS,
   PARENT_LABELS,
   PHONE_KEYS,
@@ -557,6 +558,9 @@ export default function InvitationForm({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [addressSearchError, setAddressSearchError] = useState<string | null>(null);
+  // 테스트 자동입력(개발용) — 위저드 상단 "$ build invitation" 라벨 5연타로 발동, 토스트 안내.
+  const [testToast, setTestToast] = useState(false);
+  const testClickTimesRef = useRef<number[]>([]);
 
   const summaryRef = useRef<HTMLDivElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -592,6 +596,30 @@ export default function InvitationForm({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+
+  // 테스트 자동입력 토스트 자동 닫힘(닫기는 타이머 콜백에서만 setState).
+  useEffect(() => {
+    if (!testToast) return;
+    const timer = setTimeout(() => setTestToast(false), 4500);
+    return () => clearTimeout(timer);
+  }, [testToast]);
+
+  /** "$ build invitation" 라벨을 2초 내 5번 누르면 현재 폼을 테스트 데이터로 채운다(생성 모드 전용).
+   * 인증은 이미 통과한 상태라 게이트 상호작용이 없다. 주입값은 모두 editable 기본값이다. */
+  function handleTestTrigger() {
+    if (!prefillMode) return;
+    const now = Date.now();
+    const times = testClickTimesRef.current.filter((t) => now - t < 2000);
+    times.push(now);
+    testClickTimesRef.current = times;
+    if (times.length >= 5) {
+      testClickTimesRef.current = [];
+      setFormData(createTestInvitationFormData());
+      setTouched({ title: false, content: false, groomOwnName: false, brideOwnName: false });
+      setActiveToneId(DEFAULT_TONE_ID);
+      setTestToast(true);
+    }
+  }
   const completedRequiredSteps = STEPS.filter(
     (s) => s.required && stepIsComplete(formData, s.id),
   ).length;
@@ -818,9 +846,45 @@ export default function InvitationForm({
 
   return (
     <main className={styles.page}>
+      {testToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            top: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1000,
+            maxWidth: 'calc(100vw - 32px)',
+            padding: '12px 18px',
+            borderRadius: 12,
+            background: 'rgba(20, 22, 28, 0.96)',
+            color: '#eafff0',
+            border: '1px solid rgba(160, 230, 120, 0.5)',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
+            fontSize: 14,
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
+          }}
+        >
+          테스트 데이터가 자동 입력되었습니다
+        </div>
+      )}
       <div className={styles.container}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>$ build invitation</p>
+          {/* 생성 모드에서는 이 라벨이 테스트 자동입력 트리거(5연타)다. 평소엔 라벨처럼 보인다. */}
+          {prefillMode ? (
+            <button
+              type="button"
+              className={`${styles.eyebrow} ${styles.eyebrowTrigger}`}
+              onClick={handleTestTrigger}
+            >
+              $ build invitation
+            </button>
+          ) : (
+            <p className={styles.eyebrow}>$ build invitation</p>
+          )}
           <h1 className={styles.title}>
             {mode === 'edit' ? '청첩장을 수정할게요' : '두 분의 이야기를 담아주세요'}
           </h1>

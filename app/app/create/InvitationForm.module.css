@@ -61,6 +61,18 @@
   margin: 0 0 14px;
 }
 
+/* 생성 위저드 상단 라벨을 테스트 자동입력 트리거(버튼)로 쓸 때 — 버튼 기본 외형을 지우고
+   라벨처럼 보이게 한다(글자 영역만 클릭). 접근성상 실제 button이라 키보드로도 동작한다. */
+.eyebrowTrigger {
+  display: block;
+  width: fit-content;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: default;
+}
+
 .title {
   font-family: var(--font-body), sans-serif;
   font-size: clamp(28px, 6vw, 38px);
