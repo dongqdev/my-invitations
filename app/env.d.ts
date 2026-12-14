@@ -10,4 +10,12 @@ interface CloudflareEnv {
   CREATE_GATE_SECRET: string;
   /** 청첩장 서빙 오리진(이메일/og 절대링크). 비면 상대경로/로컬 fallback. 컷오버 시 설정. */
   MY_INVITATIONS_API_BASE_URL?: string;
+  /**
+   * 운영자(관리자) 로그인 이메일 — `/admin` 접근 자격. `wrangler secret put ADMIN_EMAIL`로
+   * 주입(운영자). 값은 코드/문서/커밋에 넣지 않고 이름으로만 참조한다. 미설정 시 관리자
+   * 로그인이 항상 실패한다(adminAuth.ts).
+   */
+  ADMIN_EMAIL?: string;
+  /** 운영자(관리자) 로그인 비밀번호. `wrangler secret put ADMIN_PASSWORD`로 주입(운영자). */
+  ADMIN_PASSWORD?: string;
 }

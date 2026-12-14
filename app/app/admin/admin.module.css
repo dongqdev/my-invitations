@@ -1,0 +1,361 @@
+/* /admin 전용 스타일 — 서비스 다크/라임 브랜드 톤(랜딩/메일과 일치)을 자체 포함으로 둔다. */
+.page {
+  --bg: #0a0d12;
+  --panel: #121722;
+  --panel2: #0e131c;
+  --border: #1f2733;
+  --ink: #e6edf3;
+  --ink-soft: #9aa7b4;
+  --ink-faint: #6b7785;
+  --lime: #a3e635;
+  --lime-ink: #16210d;
+  --pink: #ff7b9c;
+  --danger: #f87171;
+  --mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 28px 20px 80px;
+}
+
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* ---- 로그인 ---- */
+.loginWrap {
+  max-width: 400px;
+  margin: 8vh auto 0;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--lime);
+  margin: 0 0 12px;
+}
+.loginCard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 26px 24px 28px;
+}
+.loginTitle {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+}
+.loginDesc {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0 0 20px;
+  line-height: 1.6;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.label {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+.input:focus {
+  border-color: var(--lime);
+}
+.error {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 2px 0 12px;
+  min-height: 18px;
+}
+
+/* ---- 버튼 ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover {
+  border-color: var(--ink-faint);
+}
+.btnPrimary {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--lime-ink);
+  width: 100%;
+  min-height: 46px;
+  font-size: 14px;
+}
+.btnPrimary:hover {
+  filter: brightness(1.05);
+}
+.btnSmall {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.btnDanger {
+  color: var(--danger);
+  border-color: #3a2630;
+}
+.btnDanger:hover {
+  border-color: var(--danger);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- 대시보드 헤더 ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 4px 0 0;
+}
+.toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.search {
+  flex: 1 1 240px;
+  min-height: 40px;
+  padding: 8px 13px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+.search:focus {
+  border-color: var(--lime);
+}
+.count {
+  font-size: 13px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+}
+
+/* ---- 표 ---- */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 920px;
+}
+.table th {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-soft);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--panel2);
+  position: sticky;
+  top: 0;
+}
+.thSort {
+  cursor: pointer;
+  user-select: none;
+}
+.thSort:hover {
+  color: var(--ink);
+}
+.sortArrow {
+  color: var(--lime);
+  margin-left: 4px;
+}
+.table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: none;
+}
+.table tbody tr:hover {
+  background: rgba(163, 230, 53, 0.04);
+}
+.titleCell {
+  font-weight: 600;
+  max-width: 220px;
+}
+.slug {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+  word-break: break-all;
+}
+.couple .groom {
+  color: var(--lime);
+}
+.couple .bride {
+  color: var(--pink);
+}
+.couple .heart {
+  color: var(--ink-faint);
+  margin: 0 4px;
+}
+.muted {
+  color: var(--ink-faint);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 20px;
+  margin-left: 6px;
+  font-family: var(--mono);
+  border: 1px solid var(--border);
+  color: var(--ink-faint);
+}
+.badgeSet {
+  color: var(--lime);
+  border-color: #2e4016;
+}
+.badgeKeep {
+  color: var(--pink);
+  border-color: #3a2630;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.expiryEditRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.expiryInput {
+  min-height: 30px;
+  padding: 4px 8px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+  color-scheme: dark;
+}
+.expiryInput:focus {
+  border-color: var(--lime);
+}
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: 14px;
+}
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  background: #141820;
+  color: #eafff0;
+  border: 1px solid rgba(163, 230, 53, 0.5);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- 삭제 확인 모달 ---- */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(3, 5, 8, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 420px;
+  width: 100%;
+}
+.modalTitle {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.modalBody {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  margin: 0 0 20px;
+  word-break: break-all;
+}
+.modalActions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}

@@ -74,9 +74,9 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 export interface SessionPayload {
-  /** 세션 종류: 'gate'(이메일 인증) 또는 'edit'(수정 세션). */
-  t: 'gate' | 'edit';
-  /** 인증된 이메일(소유자). */
+  /** 세션 종류: 'gate'(이메일 인증) · 'edit'(수정 세션) · 'admin'(운영자 관리자 세션). */
+  t: 'gate' | 'edit' | 'admin';
+  /** 인증된 이메일(소유자/운영자). */
   e: string;
   /** 수정 세션일 때 대상 청첩장 슬러그. */
   s?: string;

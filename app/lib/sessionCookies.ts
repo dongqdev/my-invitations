@@ -11,9 +11,11 @@ import { signSession, verifySession, type SessionPayload } from './authCrypto';
 
 export const GATE_COOKIE = 'mi_gate';
 export const EDIT_COOKIE = 'mi_edit';
+export const ADMIN_COOKIE = 'mi_admin';
 
 const GATE_TTL_MS = 2 * 60 * 60 * 1000; // 2시간
 const EDIT_TTL_MS = 60 * 60 * 1000; // 1시간
+const ADMIN_TTL_MS = 8 * 60 * 60 * 1000; // 8시간(운영자 세션)
 
 /** localhost(http) 개발에서는 Secure 쿠키가 저장되지 않으므로 http면 secure를 끈다. */
 function isSecureRequest(request: Request): boolean {
@@ -108,4 +110,25 @@ export async function clearEditSession(): Promise<void> {
 /** 게이트 세션을 소비(만료)한다 — 생성 1회 성공 후 재인증을 강제하기 위해 쓴다. */
 export async function clearGateSession(): Promise<void> {
   (await cookies()).delete(GATE_COOKIE);
+}
+
+/** 운영자(관리자) 세션을 발급한다. `/admin` 전 페이지 + `/api/admin/*`가 이 쿠키로 보호된다. */
+export async function setAdminSession(request: Request, email: string): Promise<void> {
+  await setSessionCookie(
+    request,
+    ADMIN_COOKIE,
+    { t: 'admin', e: email, exp: Date.now() + ADMIN_TTL_MS },
+    ADMIN_TTL_MS,
+  );
+}
+
+/** 관리자 세션의 운영자 이메일을 반환(없거나 무효면 null). */
+export async function readAdminSession(): Promise<string | null> {
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  const payload = await verifySession(token);
+  return payload && payload.t === 'admin' ? payload.e : null;
+}
+
+export async function clearAdminSession(): Promise<void> {
+  (await cookies()).delete(ADMIN_COOKIE);
 }
