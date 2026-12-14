@@ -786,16 +786,41 @@
   flex-wrap: wrap;
 }
 
-/* EmailGate 전용 제출 영역 — 버튼을 감싼 프레임(표면 배경·보더·그림자·패딩)을 없애
-   버튼이 단독으로 보이게 한다. 버튼/도움말 정렬(flex)만 유지한다. 다른 화면의
-   .submitBar(수정 /edit 등)는 그대로 둔다. */
-.gateSubmitBar {
+/* EmailGate 전용 — 입력란 + 라임 버튼을 한 줄(인라인)로: 입력란이 늘어나고(flex:1)
+   버튼이 오른쪽에 붙는다. 버튼을 감싼 프레임(표면 배경·보더·그림자·패딩)은 두지 않아
+   버튼이 단독으로 보인다. 좁은 화면(≤560px)에선 세로로 스택되고 버튼이 가로를 꽉 채운다.
+   공유 .submitBar(수정 /edit 등)는 그대로 둔다. */
+.gateRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 4px;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.gateRow > .field {
+  flex: 1 1 auto;
+}
+
+.gateRow > .submitButton {
+  flex: 0 0 auto;
+}
+
+/* 입력 줄 아래 보조 안내(스팸 방지 설명 등) — 작은 글씨. */
+.gateHelper {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 560px) {
+  .gateRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gateRow > .submitButton {
+    width: 100%;
+  }
 }
 
 .submitHelper {

@@ -81,49 +81,98 @@ export default function EmailGate({ onVerified }: EmailGateProps) {
 
   return (
     <main className={styles.page}>
-      <div className={styles.container} style={{ maxWidth: 440 }}>
+      <div className={styles.container} style={{ maxWidth: 520 }}>
         <header className={styles.header}>
           <p className={styles.eyebrow}>이메일 인증</p>
           <h1 className={styles.title}>먼저 이메일을 인증해주세요</h1>
-          <p className={styles.subtitle}>
-            스팸을 막기 위해 이메일 인증 후 청첩장을 만들 수 있어요. 인증한 이메일이 이 청첩장의
-            소유자가 되고, 나중에 수정할 때 쓰여요.
-          </p>
         </header>
 
         <div className={styles.form}>
-          <div className={styles.field}>
-            <label htmlFor="gate-email" className={styles.label}>
-              이메일
-            </label>
-            <input
-              id="gate-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="예: name@example.com"
-              className={styles.input}
-              disabled={step === 'code' || busy}
-            />
-          </div>
-
-          {step === 'code' && (
+          {/* 이메일 입력란 + "인증 코드 받기" 버튼을 한 줄로(좁은 화면에선 세로 스택). */}
+          <div className={styles.gateRow}>
             <div className={styles.field}>
-              <label htmlFor="gate-code" className={styles.label}>
-                인증 코드 (6자리)
+              <label htmlFor="gate-email" className={styles.label}>
+                이메일
               </label>
               <input
-                id="gate-code"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="메일로 받은 6자리 숫자"
+                id="gate-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="예: name@example.com"
                 className={styles.input}
-                disabled={busy}
+                disabled={step === 'code' || busy}
               />
             </div>
+            {step === 'email' && (
+              <button
+                type="button"
+                className={styles.submitButton}
+                onClick={() => void requestCode()}
+                disabled={busy}
+                aria-disabled={busy}
+              >
+                {busy ? '보내는 중…' : '인증 코드 받기'}
+              </button>
+            )}
+          </div>
+
+          {/* 안내 문구는 입력 줄 아래 보조 텍스트로 둔다. */}
+          <p className={styles.gateHelper}>
+            스팸을 막기 위해 이메일 인증 후 청첩장을 만들 수 있어요. 인증한 이메일이 이 청첩장의
+            소유자가 되고, 나중에 수정할 때 쓰여요.
+          </p>
+
+          {step === 'code' && (
+            <>
+              {/* 코드 입력란 + "인증하고 시작하기" 버튼도 같은 인라인 패턴으로. */}
+              <div className={styles.gateRow}>
+                <div className={styles.field}>
+                  <label htmlFor="gate-code" className={styles.label}>
+                    인증 코드 (6자리)
+                  </label>
+                  <input
+                    id="gate-code"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+                    placeholder="메일로 받은 6자리 숫자"
+                    className={styles.input}
+                    disabled={busy}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={styles.submitButton}
+                  onClick={() => void verifyCode()}
+                  disabled={busy}
+                  aria-disabled={busy}
+                >
+                  {busy ? '확인 중…' : '인증하고 시작하기'}
+                </button>
+              </div>
+              <p className={styles.submitHelper} style={{ flex: 'initial' }}>
+                코드를 못 받으셨나요?{' '}
+                <button
+                  type="button"
+                  onClick={() => void requestCode()}
+                  disabled={busy}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    padding: 0,
+                    font: 'inherit',
+                    color: 'inherit',
+                  }}
+                >
+                  다시 보내기
+                </button>
+              </p>
+            </>
           )}
 
           {notice && (
@@ -136,51 +185,6 @@ export default function EmailGate({ onVerified }: EmailGateProps) {
               {error}
             </p>
           )}
-
-          <div className={styles.gateSubmitBar}>
-            {step === 'email' ? (
-              <button
-                type="button"
-                className={styles.submitButton}
-                onClick={() => void requestCode()}
-                disabled={busy}
-                aria-disabled={busy}
-              >
-                {busy ? '보내는 중…' : '인증 코드 받기'}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={styles.submitButton}
-                  onClick={() => void verifyCode()}
-                  disabled={busy}
-                  aria-disabled={busy}
-                >
-                  {busy ? '확인 중…' : '인증하고 시작하기'}
-                </button>
-                <p className={styles.submitHelper}>
-                  코드를 못 받으셨나요?{' '}
-                  <button
-                    type="button"
-                    onClick={() => void requestCode()}
-                    disabled={busy}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      textDecoration: 'underline',
-                      cursor: 'pointer',
-                      padding: 0,
-                      font: 'inherit',
-                      color: 'inherit',
-                    }}
-                  >
-                    다시 보내기
-                  </button>
-                </p>
-              </>
-            )}
-          </div>
         </div>
       </div>
     </main>
