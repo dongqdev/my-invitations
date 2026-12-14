@@ -8,7 +8,7 @@ import type { InviteConfig } from '@/lib/nerdkim/inviteConfig';
 import { saveInviteConfig } from '@/lib/nerdkim/inviteConfig';
 import { saveInvitationMeta } from '@/lib/invitationMeta';
 import { sendInvitationEmail } from '@/lib/sendInvitationEmail';
-import { readEditSession, readGateSession } from '@/lib/sessionCookies';
+import { clearGateSession, readEditSession, readGateSession } from '@/lib/sessionCookies';
 import { issueOwnerCredentials } from '@/lib/invitationOwnerStore';
 import { sendManageEmail } from '@/lib/sendManageEmail';
 import { loadInviteConfig } from '@/lib/nerdkim/inviteConfig';
@@ -372,6 +372,11 @@ export async function POST(request: Request) {
       },
     }).catch((error) => console.error('청첩장 이메일 발송 실패(무시)', error));
   }
+
+  // 게이트 세션 1회 소비 — 생성이 성공했으므로 mi_gate 쿠키를 만료시킨다. 같은 이메일로
+  // 여러 청첩장을 2시간 안에 연속 생성하지 못하게 재인증을 강제한다(수정 세션 mi_edit은
+  // 별개라 영향 없음). 생성하지 않고 뒤로 나간 경우엔 여기 도달하지 않아 게이트가 유지된다.
+  await clearGateSession();
 
   // 관리코드/수정토큰/수정URL 평문은 여기(확정 응답)서 단 한 번 노출된다 — 화면에서 보여주고
   // 다시 보여주지 않는다. 이후에는 해시만 남아 평문을 복원할 수 없다.

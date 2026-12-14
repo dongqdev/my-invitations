@@ -104,3 +104,8 @@ export async function readEditSession(): Promise<{ slug: string; email: string }
 export async function clearEditSession(): Promise<void> {
   (await cookies()).delete(EDIT_COOKIE);
 }
+
+/** 게이트 세션을 소비(만료)한다 — 생성 1회 성공 후 재인증을 강제하기 위해 쓴다. */
+export async function clearGateSession(): Promise<void> {
+  (await cookies()).delete(GATE_COOKIE);
+}
