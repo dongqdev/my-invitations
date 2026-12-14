@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import type { WeddingAccounts } from '@/lib/accountTypes';
 import { saveAccounts } from '@/lib/accountStore';
 import type { WeddingContacts } from '@/lib/contactTypes';
@@ -86,6 +87,28 @@ interface ValidatedConfirmData {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * 메일 발송은 best-effort이지만 "발사 후 망각"(`void send(...)`)으로 두면
+ * Cloudflare Workers 런타임이 응답을 돌려준 직후 요청 컨텍스트를 종료하면서
+ * 아직 끝나지 않은 Resend fetch를 취소해버린다 — 완료(관리안내) 메일이 조용히
+ * 누락되는 원인이었다. `ctx.waitUntil()`로 등록해 응답 지연 없이 발송 완료까지
+ * 요청 수명을 늘린다. 결과(sent/reason)는 로깅해 `wrangler tail`로 추적 가능하게 한다.
+ * ctx를 얻을 수 없는 환경(로컬 테스트 등)에서는 그냥 떠 있는 프로미스로 둔다.
+ */
+function deliverEmail(label: string, task: Promise<{ sent: boolean; reason?: string }>): void {
+  const tracked = task
+    .then((result) => {
+      if (result.sent) console.log(`${label} 발송 성공`);
+      else console.error(`${label} 발송 실패`, result.reason);
+    })
+    .catch((error) => console.error(`${label} 발송 예외`, error));
+  try {
+    getCloudflareContext().ctx.waitUntil(tracked);
+  } catch {
+    void tracked;
+  }
+}
 
 function toStr(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -305,17 +328,20 @@ export async function POST(request: Request) {
   // 알림 이메일만 기존대로 처리하고 끝낸다.
   if (isEdit) {
     if (data.email) {
-      void sendInvitationEmail({
-        to: data.email,
-        groomName: data.groomName,
-        brideName: data.brideName,
-        indexUrl: invitationUrl,
-        themeUrls: {
-          main: invitationUrl,
-          developer: `${siteBaseUrl}/i/${slug}/developer`,
-          terminal: `${siteBaseUrl}/i/${slug}/terminal`,
-        },
-      }).catch((error) => console.error('청첩장 이메일 발송 실패(무시)', error));
+      deliverEmail(
+        '수정 알림 청첩장 이메일',
+        sendInvitationEmail({
+          to: data.email,
+          groomName: data.groomName,
+          brideName: data.brideName,
+          indexUrl: invitationUrl,
+          themeUrls: {
+            main: invitationUrl,
+            developer: `${siteBaseUrl}/i/${slug}/developer`,
+            terminal: `${siteBaseUrl}/i/${slug}/terminal`,
+          },
+        }),
+      );
     }
     return NextResponse.json({ status: 'ok', slug, mode: 'edit' }, { status: 200 });
   }
@@ -348,29 +374,35 @@ export async function POST(request: Request) {
 
   // 인증한 소유자 이메일로 "관리(수정) 안내"를 보낸다 — 청첩장 링크 + 원클릭 수정 링크 +
   // 수동용 슬러그/관리코드. best-effort(실패해도 확정은 끝났고 평문은 확정 화면에도 뜬다).
-  void sendManageEmail({
-    to: gateEmail,
-    groomName: data.groomName,
-    brideName: data.brideName,
-    slug,
-    invitationUrl,
-    editUrl,
-    manageCode,
-  }).catch((error) => console.error('관리 안내 이메일 발송 실패(무시)', error));
+  deliverEmail(
+    '관리 안내 이메일',
+    sendManageEmail({
+      to: gateEmail,
+      groomName: data.groomName,
+      brideName: data.brideName,
+      slug,
+      invitationUrl,
+      editUrl,
+      manageCode,
+    }),
+  );
 
   // 소유자 이메일과 다른 "알림 받을 이메일"을 따로 입력했으면 그쪽엔 공개 링크만 보낸다.
   if (data.email && data.email !== gateEmail) {
-    void sendInvitationEmail({
-      to: data.email,
-      groomName: data.groomName,
-      brideName: data.brideName,
-      indexUrl: invitationUrl,
-      themeUrls: {
-        main: invitationUrl,
-        developer: `${siteBaseUrl}/i/${slug}/developer`,
-        terminal: `${siteBaseUrl}/i/${slug}/terminal`,
-      },
-    }).catch((error) => console.error('청첩장 이메일 발송 실패(무시)', error));
+    deliverEmail(
+      '알림용 청첩장 이메일',
+      sendInvitationEmail({
+        to: data.email,
+        groomName: data.groomName,
+        brideName: data.brideName,
+        indexUrl: invitationUrl,
+        themeUrls: {
+          main: invitationUrl,
+          developer: `${siteBaseUrl}/i/${slug}/developer`,
+          terminal: `${siteBaseUrl}/i/${slug}/terminal`,
+        },
+      }),
+    );
   }
 
   // 게이트 세션 1회 소비 — 생성이 성공했으므로 mi_gate 쿠키를 만료시킨다. 같은 이메일로
