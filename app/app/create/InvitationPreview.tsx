@@ -60,6 +60,9 @@ interface InvitationPreviewProps {
   mode?: 'create' | 'edit';
   /** 알림 이메일 입력의 기본값(생성 모드에서 인증한 이메일을 미리 채운다). */
   notifyEmailDefault?: string;
+  /** 발행(확정)이 성공해 statusPanel에 도달했을 때 한 번 호출된다 — 상위의 이탈 가드가
+   * 이 신호로 "작성 중" 판정을 해제한다(이미 서버 저장이 끝났으므로 경고 불필요). */
+  onPublished?: () => void;
 }
 
 /**
@@ -77,6 +80,7 @@ export default function InvitationPreview({
   onEdit,
   mode = 'create',
   notifyEmailDefault = '',
+  onPublished,
 }: InvitationPreviewProps) {
   const isEdit = mode === 'edit';
   const router = useRouter();
@@ -230,6 +234,7 @@ export default function InvitationPreview({
         setEditUrl(token ? `${window.location.origin}/edit/${token}` : result.editUrl);
       }
       setConfirmState('ready');
+      onPublished?.();
     } catch (error) {
       console.error('확정 요청 실패', error);
       setConfirmState('error');

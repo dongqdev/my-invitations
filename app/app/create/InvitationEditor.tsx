@@ -62,6 +62,8 @@ export default function InvitationEditor({
 
   // 작성 중 여부(생성 흐름의 이탈 경고 가드용). 테스트 자동입력이면 처음부터 작성 중이다.
   const [dirty, setDirty] = useState(isTest);
+  // 발행(확정) 성공 여부 — 성공하면 서버 저장이 끝났으므로 이탈 경고를 더는 띄우지 않는다.
+  const [published, setPublished] = useState(false);
 
   // 안내 토스트를 잠깐 띄웠다 자동으로 닫는다(닫기는 타이머 콜백에서만 setState).
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function InvitationEditor({
   // 같은 컴포넌트 인스턴스를 계속 살려두면 두 문제 모두 자연히 해결된다.
   return (
     <>
-      {mode === 'create' && <CreateExitGuard active={dirty} />}
+      {mode === 'create' && <CreateExitGuard active={dirty && !published} />}
       {showTestToast && (
         <div
           role="status"
@@ -119,6 +121,7 @@ export default function InvitationEditor({
           mode={mode}
           notifyEmailDefault={notifyEmailDefault}
           onEdit={() => setStage('form')}
+          onPublished={() => setPublished(true)}
         />
       )}
     </>

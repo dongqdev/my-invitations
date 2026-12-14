@@ -42,7 +42,13 @@ export default function CreateExitGuard({ active }: { active: boolean }) {
       setOpen(true);
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      // 가드가 꺼질 때(예: 발행 성공) 우리가 맨 위에 심어둔 센티넬을 제거해, 이후 뒤로가기가
+      // 바로 정상 이동하도록 한다. 센티넬이 맨 위가 아니면(이미 다른 곳으로 이동 중) 건드리지 않는다.
+      const state = window.history.state as { miExitGuard?: boolean } | null;
+      if (state?.miExitGuard) window.history.back();
+    };
   }, [active]);
 
   // 모달이 열리면 기본 포커스를 "계속 작성"(취소)로 둔다 — 파괴적 동작(나가기)을 기본으로 두지 않음.
