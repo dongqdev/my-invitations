@@ -57,8 +57,16 @@ export function validateRequiredFields(data: InvitationFormData): FieldErrors {
 
 /**
  * 신랑/신부 본인 또는 부모님 성함+계좌 한 세트는 통째로 선택 항목이다(계좌를
- * 공개하지 않는 가정도 있으므로). 다만 하나라도 입력을 시작했다면 그 세트는
- * 네 칸을 전부 채워야 한다 — 반쯤 채워진 계좌 정보를 그대로 두지 않기 위함.
+ * 공개하지 않는 가정도 있으므로). 다만 계좌 정보(은행/예금주/계좌번호) 중 하나라도
+ * 입력을 시작했다면 그 세트는 네 칸을 전부 채워야 한다 — 반쯤 채워진 계좌 정보를
+ * 그대로 두지 않기 위함.
+ *
+ * "성함(name)"은 세트를 시작시키는 트리거에서 제외한다 — 신규 생성 흐름에서 1단계의
+ * 신랑·신부 이름이 신랑/신부 본인 성함으로 자동 프리필되는데, 그 이름만 있고 계좌는
+ * 비운 상태를 "계좌 미입력"으로 봐야 하기 때문이다(그래야 계좌를 공개하지 않는 사용자가
+ * 프리필된 성함 탓에 계좌를 억지로 채우지 않아도 된다). 성함만 있고 계좌가 비면
+ * 직렬화 단계(buildAccountsPayload)에서 통째로 빠지므로 깨진 계좌 섹션이 생기지 않는다.
+ * 계좌 입력을 시작한 경우에는 성함도 함께 필수다(프리필돼 있으면 이미 충족).
  */
 export function validateParentGroup(parent: ParentInfo): ParentFieldErrors | undefined {
   const filled = {
@@ -67,9 +75,9 @@ export function validateParentGroup(parent: ParentInfo): ParentFieldErrors | und
     holder: parent.account.holder.trim().length > 0,
     accountNumber: parent.account.accountNumber.trim().length > 0,
   };
-  const anyFilled = filled.name || filled.bank || filled.holder || filled.accountNumber;
+  const accountStarted = filled.bank || filled.holder || filled.accountNumber;
   const allFilled = filled.name && filled.bank && filled.holder && filled.accountNumber;
-  if (!anyFilled || allFilled) return undefined;
+  if (!accountStarted || allFilled) return undefined;
 
   const errors: ParentFieldErrors = {};
   if (!filled.name) errors.name = '성함을 입력해주세요.';

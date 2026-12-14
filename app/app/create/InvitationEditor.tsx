@@ -38,6 +38,7 @@ export default function InvitationEditor({
     <>
       <div style={{ display: stage === 'form' ? undefined : 'none' }}>
         <InvitationForm
+          mode={mode}
           initialData={initialData}
           onSubmitSuccess={(data) => {
             setPreviewData(data);

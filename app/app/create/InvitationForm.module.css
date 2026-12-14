@@ -131,6 +131,176 @@
   }
 }
 
+/* ---------- Step wizard bar ---------- */
+
+.stepbar {
+  margin-bottom: 28px;
+}
+
+.stepbarMeta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-family: var(--font-mono-stack);
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.stepbarMetaNum {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--color-primary-dark);
+}
+
+.stepbarMetaTotal {
+  color: var(--color-ink-faint);
+}
+
+.stepbarMetaDot {
+  color: var(--color-ink-faint);
+}
+
+.stepbarMetaTitle {
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+.steplist {
+  list-style: none;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 52px;
+}
+
+.stepDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  color: var(--color-ink-soft);
+  font-family: var(--font-mono-stack);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.stepDot:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.stepDot:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.stepDot:focus-visible {
+  outline: none;
+  border-color: var(--color-gold-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-focus) 40%, transparent);
+}
+
+.stepDot:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* 완료된 필수 단계 — 라임 채움 + 체크 */
+.stepDotComplete {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.stepDotComplete:hover:not(:disabled) {
+  color: var(--color-primary-contrast);
+}
+
+/* 방문했지만 아직 필수 미완 — 주의를 끄는 점선/강조 테두리 */
+.stepDotTodo {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-error) 60%, var(--color-border-strong));
+  color: var(--color-error);
+}
+
+/* 현재 단계 — 라임 링(완료/미완 어떤 상태든 최우선으로 보이게) */
+.stepDotCurrent,
+.stepDotCurrent.stepDotComplete,
+.stepDotCurrent.stepDotTodo {
+  border-style: solid;
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+
+.stepItemLabel {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+.stepItemLabelCurrent {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.stepProgressTrack {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.stepProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-gold);
+  transition: width 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepDot:active:not(:disabled) {
+    transform: none;
+  }
+
+  .stepProgressFill {
+    transition: none;
+  }
+}
+
 /* ---------- Error summary & success ---------- */
 
 .errorSummary {
@@ -666,4 +836,202 @@
   .submitButton:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* ---------- Step panel transition ---------- */
+
+.stepPanel {
+  animation: stepIn 260ms var(--ease-out);
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepPanel {
+    animation: none;
+  }
+}
+
+/* 선택된 톤 칩 — 라임 테두리/텍스트로 활성 상태를 표시 */
+.presetButtonActive,
+.presetButtonActive:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg));
+}
+
+/* 예식장 단계 안의 "오시는 길" 하위 제목 */
+.routeIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.subheadTitle {
+  font-family: var(--font-body), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* ---------- Wizard navigation ---------- */
+
+.wizardNav {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-outer);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+  margin-top: 4px;
+}
+
+.navHelper {
+  margin: 0;
+  flex: 1 1 auto;
+  text-align: center;
+  font-family: var(--font-mono-stack);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-faint);
+  min-width: 0;
+}
+
+.navBack {
+  flex-shrink: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-inner);
+  padding: 12px 20px;
+  min-height: 48px;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.navBack:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.navBack:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.navBack:focus-visible {
+  outline: none;
+  border-color: var(--color-gold-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-focus) 40%, transparent);
+}
+
+.navBack:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.navNext {
+  flex-shrink: 0;
+  font-family: var(--font-mono-stack);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--color-primary-contrast);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-inner);
+  padding: 12px 26px;
+  min-height: 48px;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.navNext:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.navNext:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.navNext:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+.navNext:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navBack,
+  .navNext {
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .navBack:active:not(:disabled),
+  .navNext:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------- Review step summary ---------- */
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.reviewRow {
+  display: flex;
+  gap: 14px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.reviewRow:last-child {
+  border-bottom: none;
+}
+
+.reviewKey {
+  flex: 0 0 84px;
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: 13px;
+}
+
+.reviewVal {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-ink);
+  word-break: break-word;
 }
