@@ -110,8 +110,10 @@ function toneById(id: string): ToneTemplate {
 
 /** 카카오(다음) 우편번호 서비스 — https://postcode.map.kakao.com/guide
  * 별도 API key/도메인 등록 없이 쓸 수 있는 스크립트라 Kakao Maps JS SDK보다
- * 간단하다. 팝업으로 주소를 검색해 선택하면 예식장 주소 입력칸을 채운다. */
-const DAUM_POSTCODE_SRC = '//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+ * 간단하다. 팝업으로 주소를 검색해 선택하면 예식장 주소 입력칸을 채운다.
+ * CDN은 kakaocdn.net을 쓴다 — 카카오 공지에 따라 기존 t1.daumcdn.net 호스트가
+ * 종료 예정이라, 동일 경로의 t1.kakaocdn.net으로 교체했다(2026-12). */
+const DAUM_POSTCODE_SRC = '//t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
 
 interface DaumPostcodeResult {
   address: string;
