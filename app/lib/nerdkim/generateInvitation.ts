@@ -271,13 +271,27 @@ function buildMapUrls(
 /**
  * '오시는 길'에 넣을 임베드 지도 URL(iframe src). 네이버 지도 JS SDK는 도메인 등록된
  * client key가 있어야 떠서, 키 없이도 뜨는 Google Maps "URL 방식"(output=embed)으로
- * 바꾼다 — API 키/등록 불필요, 마커 표시(q=위도,경도), 인터랙티브.
- * 위경도가 미입력(0)이면 빈 문자열을 돌려주고 템플릿은 iframe 대신 폴백 문구를 유지한다.
+ * 바꾼다 — API 키/등록 불필요, 마커 표시, 인터랙티브.
+ *
+ * 위경도가 유효하면 `q=위도,경도`(+줌)로 정확한 핀을, 미입력(0)이면 주소(없으면
+ * 예식장명)를 `q=<검색어>`로 넣어 Google이 그 장소를 찾아 보여준다 — 폼으로 만든
+ * 청첩장은 위경도가 0이라도 주소만 있으면 지도가 뜬다. 좌표·주소·예식장명이 전부
+ * 비어 있을 때만 빈 문자열을 돌려주고 템플릿은 iframe 대신 폴백 문구를 유지한다.
  */
-function buildMapEmbedUrl(lat: number, lng: number, zoom: number): string {
-  if (!lat || !lng) return '';
-  const z = zoom || 17;
-  return `https://maps.google.com/maps?q=${lat},${lng}&z=${z}&hl=ko&output=embed`;
+function buildMapEmbedUrl(
+  lat: number,
+  lng: number,
+  zoom: number,
+  venueAddress: string,
+  venueName: string,
+): string {
+  if (lat && lng) {
+    const z = zoom || 17;
+    return `https://maps.google.com/maps?q=${lat},${lng}&z=${z}&hl=ko&output=embed`;
+  }
+  const query = (venueAddress || venueName || '').trim();
+  if (!query) return '';
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=ko&output=embed`;
 }
 
 export interface GeneratedInvitation {
@@ -307,7 +321,13 @@ export async function generateNerdkimInvitation(
 
   const venueAddressFull = [input.venueAddress, input.venueFloor].filter(Boolean).join(' ');
   const mapUrls = buildMapUrls(input.venueName, input.venueLat, input.venueLng);
-  const mapEmbedUrl = buildMapEmbedUrl(input.venueLat, input.venueLng, input.venueMapZoom);
+  const mapEmbedUrl = buildMapEmbedUrl(
+    input.venueLat,
+    input.venueLng,
+    input.venueMapZoom,
+    input.venueAddress,
+    input.venueName,
+  );
 
   const groomParents = `${input.groomFatherName}, ${input.groomMotherName}`
     .replace(/^,\s*|,\s*$/g, '')
@@ -465,7 +485,8 @@ export async function generateNerdkimInvitation(
     }),
   );
 
-  // 위경도가 비어 있으면 임베드 지도(iframe) 블록을 통째로 지우고 기존 폴백 문구를 남긴다.
+  // 좌표도 없고 주소·예식장명도 전부 없어 임베드 URL을 못 만들 때만 지도(iframe)
+  // 블록을 통째로 지우고 기존 폴백 문구를 남긴다(주소만 있어도 지도는 뜬다).
   if (!mapEmbedUrl) emptyInfoKeys.add('MAP_EMBED');
 
   const files = new Map<string, string>();
