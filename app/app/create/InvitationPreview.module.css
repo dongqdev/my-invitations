@@ -208,7 +208,8 @@
 }
 
 .editButton,
-.confirmButton {
+.confirmButton,
+.deleteButton {
   flex: 1;
   font-family: var(--font-mono-stack);
   font-weight: 700;
@@ -221,7 +222,87 @@
   transition:
     transform 120ms var(--ease-out),
     background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
     opacity 160ms var(--ease-out);
+}
+
+/* 삭제(위험) 버튼 — 다른 버튼과 크기는 같되 테두리/글자만 에러색으로. 실수 클릭을
+   줄이려 채움이 아닌 아웃라인으로 둔다(실제 삭제는 확인 패널을 한 번 더 거친다). */
+.deleteButton {
+  background: var(--color-bg);
+  color: var(--color-error);
+  border: 1px solid color-mix(in srgb, var(--color-error) 55%, var(--color-border-strong));
+}
+
+.deleteButton:hover:not(:disabled) {
+  border-color: var(--color-error);
+  background: var(--color-error-bg);
+}
+
+.deleteButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.deleteButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.deleteButton:focus-visible {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+/* 삭제 확인 패널 — actionBar와 같은 sticky 카드 자리를 차지한다(위험 강조 테두리). */
+.deleteConfirm {
+  position: sticky;
+  bottom: 16px;
+  margin-top: 24px;
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-error) 40%, var(--color-border));
+  border-radius: var(--radius-outer);
+  box-shadow: var(--shadow-card);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.deleteConfirmText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+
+.deleteConfirmActions {
+  display: flex;
+  gap: 12px;
+}
+
+/* 수정 모드에서 미리보기 → 폼으로 돌아가는 보조 링크(버튼 바와 별개). */
+.backToEditLink {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  font-family: var(--font-mono-stack);
+  font-size: 13px;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.backToEditLink:hover {
+  color: var(--color-ink);
+}
+
+.backToEditLink:focus-visible {
+  outline: 2px solid var(--color-gold-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .editButton {
@@ -466,6 +547,7 @@
 
   .editButton:active,
   .confirmButton:active:not(:disabled),
+  .deleteButton:active:not(:disabled),
   .linkCopyButton:active {
     transform: none;
   }

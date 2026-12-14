@@ -143,6 +143,17 @@ export function buildManageEmail(input: ManageEmailInput): {
       <tr><td style="background:${C.codeBg};border:1px solid ${C.codeBorder};border-radius:8px;padding:12px 14px;font-family:${MONO};font-size:20px;font-weight:700;letter-spacing:3px;color:${C.codeInk};">${esc(input.manageCode)}</td></tr>
     </table>
 
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+      <tr><td style="background:#f6f7f9;border:1px solid ${C.border};border-radius:10px;padding:16px 18px;font-family:${SANS};">
+        <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:${C.ink};">수정 · 삭제</p>
+        <p style="margin:0 0 14px;font-size:13px;line-height:1.7;color:${C.inkSoft};">위 링크(또는 수정 페이지)로 들어가면 수정 화면 맨 아래에서 <b style="color:${C.ink};">취소 · 삭제 · 수정완료</b>를 고를 수 있어요. 삭제하면 공유 링크도 바로 닫히고 되돌릴 수 없으니 신중히 눌러주세요.</p>
+        <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:${C.ink};">자동 삭제 안내</p>
+        <p style="margin:0 0 14px;font-size:13px;line-height:1.7;color:${C.inkSoft};">결혼식 <b style="color:${C.ink};">3일 뒤</b>에는 이 청첩장이 자동으로 삭제돼요(개인정보 보호를 위해섭니다).</p>
+        <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:${C.ink};">오래 보관하고 싶다면</p>
+        <p style="margin:0;font-size:13px;line-height:1.7;color:${C.inkSoft};">청첩장 화면을 열고 크롬에서 <b style="color:${C.ink};">Ctrl+S</b>(맥은 <b style="color:${C.ink};">Cmd+S</b>)를 누르면 페이지를 파일로 저장해 둘 수 있어요.</p>
+      </td></tr>
+    </table>
+
     <p style="margin:0;font-size:12px;line-height:1.7;color:${C.inkFaint};">※ 이 코드와 링크는 본인만 알 수 있게 보관하세요. 분실하면 수정 페이지에서 소유자 이메일로 재발급할 수 있어요.${input.reissued ? ' 이번 재발급으로 이전 코드·링크는 모두 무효가 되었습니다.' : ''}</p>`;
 
   const text = [
@@ -159,6 +170,12 @@ export function buildManageEmail(input: ManageEmailInput): {
     '2) 수동 입력 (수정 페이지에서 아래를 입력):',
     `   - 청첩장 주소(슬러그): ${input.slug}`,
     `   - 관리 코드: ${input.manageCode}`,
+    '',
+    '────────────────────',
+    '[수정 · 삭제] 수정 화면 맨 아래에서 취소 · 삭제 · 수정완료를 고를 수 있어요.',
+    '           삭제하면 공유 링크도 바로 닫히고 되돌릴 수 없어요.',
+    '[자동 삭제] 결혼식 3일 뒤에는 이 청첩장이 자동으로 삭제돼요.',
+    '[오래 보관] 청첩장 화면에서 크롬 Ctrl+S(맥 Cmd+S)로 페이지를 저장해 둘 수 있어요.',
     '',
     '※ 이 코드/링크는 본인만 알 수 있게 보관하세요. 분실하면 수정 페이지에서 재발급할 수 있어요.',
     input.reissued ? '※ 재발급했으므로 이전에 받은 코드/링크는 더 이상 사용할 수 없어요.' : '',

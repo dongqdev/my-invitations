@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { WeddingAccounts } from '@/lib/accountTypes';
 import type { WeddingContacts } from '@/lib/contactTypes';
 import type { InvitationFormData, ParentInfo, PhoneKey } from './types';
@@ -77,6 +79,7 @@ export default function InvitationPreview({
   notifyEmailDefault = '',
 }: InvitationPreviewProps) {
   const isEdit = mode === 'edit';
+  const router = useRouter();
   const [confirmState, setConfirmState] = useState<ConfirmState>('idle');
   // 확정 성공 시 조립하는 공개 URL(`/i/<slug>`) — 서버 렌더링이라 별도 준비 대기가
   // 없다(harness-a04q.4.2).
@@ -90,6 +93,10 @@ export default function InvitationPreview({
   // 확정되면 링크를 받을 이메일(선택) — 확정 화면에서만 물어본다. 청첩장
   // 자체와는 무관한 배송용 정보라 InvitationFormData에는 넣지 않는다.
   const [email, setEmail] = useState(notifyEmailDefault);
+  // 수정 모드 전용 삭제 흐름. idle → confirm(확인 다이얼로그) → deleting → done | error.
+  const [deleteState, setDeleteState] = useState<
+    'idle' | 'confirm' | 'deleting' | 'done' | 'error'
+  >('idle');
 
   // 실제 청첩장(main.html)을 그대로 렌더링해 iframe에 보여주는 라이브 미리보기.
   // 예전엔 이 컴포넌트가 직접 그린 축소 카드였는데("계좌 정보 등은 다음 단계에서")
@@ -243,6 +250,26 @@ export default function InvitationPreview({
     copyResetTimerRef.current = setTimeout(() => setCopied(false), 1600);
   }
 
+  /** 수정 취소(나가기) — 저장하지 않은 변경을 버리고 홈으로 나간다. */
+  function handleCancelEdit() {
+    if (window.confirm('저장하지 않은 변경은 사라져요. 수정을 취소하고 나가시겠어요?')) {
+      router.push('/');
+    }
+  }
+
+  /** 삭제 실행 — mi_edit 세션의 slug를 서버에서 통째로 지운다(D1 5개 테이블 + R2 이미지). */
+  async function handleDelete() {
+    setDeleteState('deleting');
+    try {
+      const response = await fetch('/api/edit/delete', { method: 'POST' });
+      if (!response.ok) throw new Error(`unexpected status ${response.status}`);
+      setDeleteState('done');
+    } catch (error) {
+      console.error('청첩장 삭제 실패', error);
+      setDeleteState('error');
+    }
+  }
+
   /** 관리코드/수정 링크 등 임의 텍스트 복사 — 어떤 필드를 복사했는지 짧게 표시한다. */
   async function copyText(field: string, text: string) {
     try {
@@ -252,6 +279,31 @@ export default function InvitationPreview({
     }
     setCopiedField(field);
     setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1600);
+  }
+
+  // 삭제 완료 — 다른 모든 내용을 대체하는 안내 화면.
+  if (deleteState === 'done') {
+    return (
+      <main className={styles.page}>
+        <div className={styles.container}>
+          <p className={styles.eyebrow}>삭제 완료</p>
+          <h1 className={styles.pageTitle}>청첩장이 삭제되었어요</h1>
+          <p className={styles.pageSubtitle}>
+            이 청첩장과 관련된 사진·계좌·연락처 정보가 모두 지워졌어요. 공유했던 링크도 더 이상
+            열리지 않아요. 그동안 이용해주셔서 감사합니다.
+          </p>
+          <div className={styles.actionBar}>
+            <Link
+              href="/"
+              className={styles.confirmButton}
+              style={{ textDecoration: 'none', textAlign: 'center' }}
+            >
+              홈으로
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -314,27 +366,89 @@ export default function InvitationPreview({
           </div>
         )}
 
-        {(confirmState === 'idle' || confirmState === 'confirming' || confirmState === 'error') && (
-          <div className={styles.actionBar}>
-            <button type="button" className={styles.editButton} onClick={onEdit}>
-              편집
-            </button>
-            <button
-              type="button"
-              className={styles.confirmButton}
-              onClick={handleConfirm}
-              disabled={confirmState === 'confirming'}
-              aria-disabled={confirmState === 'confirming'}
-            >
-              {confirmState === 'confirming'
-                ? isEdit
-                  ? '저장하는 중…'
-                  : '확정하는 중…'
-                : isEdit
-                  ? '수정 저장'
-                  : '확정'}
-            </button>
-          </div>
+        {(confirmState === 'idle' || confirmState === 'confirming' || confirmState === 'error') &&
+          (deleteState === 'confirm' ? (
+            <div className={styles.deleteConfirm} role="alertdialog" aria-label="청첩장 삭제 확인">
+              <p className={styles.deleteConfirmText}>
+                정말 이 청첩장을 삭제할까요? 공유된 링크도 바로 닫히고, 사진·계좌·연락처까지 모두
+                지워져 되돌릴 수 없어요.
+              </p>
+              <div className={styles.deleteConfirmActions}>
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  onClick={() => setDeleteState('idle')}
+                >
+                  아니요, 유지할게요
+                </button>
+                <button
+                  type="button"
+                  className={styles.deleteButton}
+                  onClick={() => void handleDelete()}
+                >
+                  영구 삭제
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.actionBar}>
+              {isEdit ? (
+                <>
+                  <button
+                    type="button"
+                    className={styles.editButton}
+                    onClick={handleCancelEdit}
+                    disabled={deleteState === 'deleting'}
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
+                    onClick={() => setDeleteState('confirm')}
+                    disabled={confirmState === 'confirming' || deleteState === 'deleting'}
+                  >
+                    삭제
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.confirmButton}
+                    onClick={handleConfirm}
+                    disabled={confirmState === 'confirming' || deleteState === 'deleting'}
+                    aria-disabled={confirmState === 'confirming' || deleteState === 'deleting'}
+                  >
+                    {confirmState === 'confirming' ? '저장하는 중…' : '수정완료'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className={styles.editButton} onClick={onEdit}>
+                    편집
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.confirmButton}
+                    onClick={handleConfirm}
+                    disabled={confirmState === 'confirming'}
+                    aria-disabled={confirmState === 'confirming'}
+                  >
+                    {confirmState === 'confirming' ? '확정하는 중…' : '확정'}
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+
+        {isEdit && deleteState !== 'confirm' && confirmState !== 'ready' && (
+          <button type="button" className={styles.backToEditLink} onClick={onEdit}>
+            ← 다시 편집으로 돌아가기
+          </button>
+        )}
+
+        {deleteState === 'error' && (
+          <p className={styles.confirmStatusError} role="alert">
+            삭제에 실패했어요. 잠시 후 다시 시도해주세요.
+          </p>
         )}
 
         {confirmState === 'error' && (

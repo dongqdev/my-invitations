@@ -1,9 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "my-invitations",
-  "main": ".open-next/worker.js",
+  // 커스텀 엔트리(worker.ts)가 OpenNext 생성 워커의 fetch를 위임하고 Cron용 scheduled를
+  // 덧붙인다. OpenNext는 여전히 .open-next/worker.js를 생성하며 worker.ts가 그걸 import한다.
+  "main": "worker.ts",
   "compatibility_date": "2025-03-25",
   "compatibility_flags": ["nodejs_compat"],
+  // 자동삭제: 매일 1회(18:00 UTC = 03:00 KST). owner가 있는 청첩장 중 예식 + 3일 지난 건 삭제.
+  "triggers": {
+    "crons": ["0 18 * * *"]
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

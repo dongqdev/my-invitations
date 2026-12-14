@@ -3,11 +3,13 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 /**
  * 슬러그별 "예식 일시 + (선택) 통보용 이메일" 메타데이터 저장소.
  *
- * 목적은 자동삭제: 예식일로부터 30일이 지난 청첩장을 스케줄러가 자동으로 지운다.
- * 슬러그는 그대로 두고(기존 공유 링크 보존), 이 파일이 그 슬러그의 예식일시만 기억한다.
+ * 목적은 자동삭제: 예식일로부터 3일이 지난 청첩장을 Cron이 자동으로 지운다(owner가 있는
+ * 건만 — `lib/autoDelete.ts`). 이 파일은 그 슬러그의 예식일시(+선택 이메일)만 기억한다.
  *
  * (CF 이관) 서버 로컬 fs에서 Cloudflare D1(테이블 `invitation_meta`, slug→JSON)로 전환.
- * 자동삭제 스케줄러는 CF Cron Trigger로 별도 이관 예정. 서버 전용 모듈.
+ * 자동삭제 스케줄러는 CF Cron Trigger(`worker.ts`의 scheduled → runAutoDelete)로 돈다.
+ * 과거의 30일/7일 경고 메일 설계는 "예식 3일 후 삭제 + 완료 메일에서 사전 고지"로 정리하며
+ * 폐지했다(별도 경고 메일 없음). 서버 전용 모듈.
  */
 
 function assertSafeSlug(slug: string): void {
@@ -27,8 +29,6 @@ export interface InvitationMeta {
   email?: string;
   /** confirm이 이 메타를 쓴 시각(ISO). 디버깅/감사용. */
   publishedAt: string;
-  /** 삭제 7일 전 경고 메일을 이미 보냈으면 true — 스케줄러가 매일 돌아도 중복 발송하지 않는다. */
-  warnedAt?: string;
 }
 
 export async function saveInvitationMeta(
@@ -53,18 +53,6 @@ export async function getInvitationMeta(slug: string): Promise<InvitationMeta | 
     .bind(slug)
     .first<{ data: string }>();
   return row ? (JSON.parse(row.data) as InvitationMeta) : null;
-}
-
-/** 스케줄러가 전체 슬러그를 순회할 때 쓴다. */
-export async function listInvitationSlugs(): Promise<string[]> {
-  const res = await db().prepare('SELECT slug FROM invitation_meta').all<{ slug: string }>();
-  return (res.results ?? []).map((r) => r.slug);
-}
-
-export async function markWarned(slug: string): Promise<void> {
-  const meta = await getInvitationMeta(slug);
-  if (!meta) return;
-  await saveInvitationMeta(slug, { ...meta, warnedAt: new Date().toISOString() });
 }
 
 export async function deleteInvitationMeta(slug: string): Promise<void> {
