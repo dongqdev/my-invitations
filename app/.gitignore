@@ -17,6 +17,10 @@
 /.next/
 /out/
 
+# opennext (cloudflare) build output + wrangler local state
+/.open-next/
+/.wrangler/
+
 # production
 /build
 
@@ -32,6 +36,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+
+# wrangler local dev secrets/vars — never commit
+.dev.vars
+.dev.vars.*
 
 # vercel
 .vercel

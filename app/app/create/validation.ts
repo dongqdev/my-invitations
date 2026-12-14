@@ -41,7 +41,10 @@ export interface FieldErrors {
  */
 export function validateRequiredFields(data: InvitationFormData): FieldErrors {
   const errors: FieldErrors = {};
-  if (!data.mainImage) errors.mainImage = '대표 이미지를 등록해주세요.';
+  // 대표 이미지는 새로 고른 File(mainImage)이 있거나, 수정 모드처럼 기존 이미지 URL
+  // (mainImagePreviewUrl)이 이미 있으면 충족된 것으로 본다.
+  if (!data.mainImage && !data.mainImagePreviewUrl)
+    errors.mainImage = '대표 이미지를 등록해주세요.';
   if (!data.title.trim()) errors.title = '제목을 입력해주세요.';
   if (!data.content.trim()) errors.content = '내용을 입력해주세요.';
   if (!data.weddingDateTime) errors.weddingDateTime = '예식 날짜와 시간을 선택해주세요.';

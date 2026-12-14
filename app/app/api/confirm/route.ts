@@ -8,6 +8,10 @@ import type { InviteConfig } from '@/lib/nerdkim/inviteConfig';
 import { saveInviteConfig } from '@/lib/nerdkim/inviteConfig';
 import { saveInvitationMeta } from '@/lib/invitationMeta';
 import { sendInvitationEmail } from '@/lib/sendInvitationEmail';
+import { readEditSession, readGateSession } from '@/lib/sessionCookies';
+import { issueOwnerCredentials } from '@/lib/invitationOwnerStore';
+import { sendManageEmail } from '@/lib/sendManageEmail';
+import { loadInviteConfig } from '@/lib/nerdkim/inviteConfig';
 
 /**
  * 미리보기 화면의 '확정' 버튼이 호출하는 지점.
@@ -189,6 +193,19 @@ function validateBody(body: ConfirmRequestBody): ValidatedConfirmData | null {
 }
 
 export async function POST(request: Request) {
+  // 수정 세션(`mi_edit`)이 있으면 그 slug를 덮어쓰는 "수정" 흐름이다. 없으면 새로 생성.
+  // 인가: 수정은 관리코드/토큰으로 소유를 이미 증명한 mi_edit 세션으로 충분하고, 생성은
+  // 이메일 인증(mi_gate) 세션이 필요하다(스팸 차단 + 소유자 식별).
+  const editSession = await readEditSession();
+  const isEdit = editSession !== null;
+  const gateEmail = await readGateSession();
+  if (!isEdit && !gateEmail) {
+    return NextResponse.json(
+      { error: '이메일 인증이 필요합니다. 인증 후 다시 시도해주세요.' },
+      { status: 401 },
+    );
+  }
+
   const rawBody = (await request.json().catch(() => null)) as ConfirmRequestBody | null;
   if (!rawBody) {
     return NextResponse.json({ error: '요청 본문을 읽을 수 없습니다.' }, { status: 400 });
@@ -203,18 +220,28 @@ export async function POST(request: Request) {
   }
 
   let slug: string;
-  try {
-    slug = await resolveInvitationSlug(data.groomName, data.brideName);
-  } catch (error) {
-    console.error('슬러그 생성 실패', error);
-    return NextResponse.json({ error: '슬러그를 생성할 수 없습니다.' }, { status: 400 });
+  if (isEdit) {
+    slug = editSession!.slug;
+    // 수정 대상이 실제로 존재하는지 확인(세션 탈취/삭제된 청첩장 방어).
+    if (!(await loadInviteConfig(slug))) {
+      return NextResponse.json({ error: '수정할 청첩장을 찾을 수 없습니다.' }, { status: 404 });
+    }
+  } else {
+    try {
+      slug = await resolveInvitationSlug(data.groomName, data.brideName);
+    } catch (error) {
+      console.error('슬러그 생성 실패', error);
+      return NextResponse.json({ error: '슬러그를 생성할 수 없습니다.' }, { status: 400 });
+    }
   }
 
-  if (Object.keys(data.accounts).length > 0) {
+  // 수정 모드에서는 비워진 계좌/연락처도 그대로 반영(제거)해야 하므로 항상 덮어쓴다.
+  // 생성 모드에서는 기존 동작대로 채워진 것만 저장한다.
+  if (isEdit || Object.keys(data.accounts).length > 0) {
     await saveAccounts(slug, data.accounts);
   }
 
-  if (Object.keys(data.contacts).length > 0) {
+  if (isEdit || Object.keys(data.contacts).length > 0) {
     await saveContacts(slug, data.contacts);
   }
 
@@ -267,24 +294,89 @@ export async function POST(request: Request) {
     console.error('청첩장 메타(예식일시/이메일) 저장 실패', error);
   }
 
-  if (data.email) {
-    // harness-a04q.4.2부터 청첩장은 GitHub Pages 정적 파일이 아니라 이 앱 자신이
-    // `/i/<slug>`(harness-a04q.1~.3)로 서버 렌더링한다 — MY_INVITATIONS_API_BASE_URL과
-    // 같은 오리진(invite.dongq.dev)이므로 그대로 재사용한다(빈 값이면 상대 경로가
-    // 되어 이메일 안에서는 못 여는 링크가 되므로, 개발 편의용 fallback만 붙인다).
-    const siteBaseUrl = process.env.MY_INVITATIONS_API_BASE_URL || 'http://localhost:3000';
+  // harness-a04q.4.2부터 청첩장은 GitHub Pages 정적 파일이 아니라 이 앱 자신이
+  // `/i/<slug>`(harness-a04q.1~.3)로 서버 렌더링한다 — MY_INVITATIONS_API_BASE_URL과
+  // 같은 오리진(invite.dongq.dev)이므로 그대로 재사용한다(빈 값이면 상대 경로가
+  // 되어 이메일 안에서는 못 여는 링크가 되므로, 개발 편의용 fallback만 붙인다).
+  const siteBaseUrl = process.env.MY_INVITATIONS_API_BASE_URL || 'http://localhost:3000';
+  const invitationUrl = `${siteBaseUrl}/i/${slug}`;
+
+  // 수정 모드: 소유권/관리코드는 그대로 두고(재발급 안 함), 데이터만 덮어썼다. 선택
+  // 알림 이메일만 기존대로 처리하고 끝낸다.
+  if (isEdit) {
+    if (data.email) {
+      void sendInvitationEmail({
+        to: data.email,
+        groomName: data.groomName,
+        brideName: data.brideName,
+        indexUrl: invitationUrl,
+        themeUrls: {
+          main: invitationUrl,
+          developer: `${siteBaseUrl}/i/${slug}/developer`,
+          terminal: `${siteBaseUrl}/i/${slug}/terminal`,
+        },
+      }).catch((error) => console.error('청첩장 이메일 발송 실패(무시)', error));
+    }
+    return NextResponse.json({ status: 'ok', slug, mode: 'edit' }, { status: 200 });
+  }
+
+  // gateEmail은 위 가드(!isEdit && !gateEmail → 401)로 여기선 반드시 존재한다.
+  // TS 내로잉 겸 방어를 위해 한 번 더 확인한다.
+  if (!gateEmail) {
+    return NextResponse.json(
+      { error: '이메일 인증이 필요합니다. 인증 후 다시 시도해주세요.' },
+      { status: 401 },
+    );
+  }
+
+  // 생성 모드: 소유권 기록 + 관리(수정)코드·원클릭 수정 토큰 발급(해시 저장, 평문은 1회 노출).
+  let manageCode = '';
+  let editToken = '';
+  try {
+    const issued = await issueOwnerCredentials(slug, gateEmail);
+    manageCode = issued.manageCode;
+    editToken = issued.editToken;
+  } catch (error) {
+    console.error('소유권/관리코드 발급 실패', error);
+    return NextResponse.json(
+      { error: '관리 코드를 발급하는 중 오류가 발생했습니다.' },
+      { status: 500 },
+    );
+  }
+
+  const editUrl = `${siteBaseUrl}/edit/${editToken}`;
+
+  // 인증한 소유자 이메일로 "관리(수정) 안내"를 보낸다 — 청첩장 링크 + 원클릭 수정 링크 +
+  // 수동용 슬러그/관리코드. best-effort(실패해도 확정은 끝났고 평문은 확정 화면에도 뜬다).
+  void sendManageEmail({
+    to: gateEmail,
+    groomName: data.groomName,
+    brideName: data.brideName,
+    slug,
+    invitationUrl,
+    editUrl,
+    manageCode,
+  }).catch((error) => console.error('관리 안내 이메일 발송 실패(무시)', error));
+
+  // 소유자 이메일과 다른 "알림 받을 이메일"을 따로 입력했으면 그쪽엔 공개 링크만 보낸다.
+  if (data.email && data.email !== gateEmail) {
     void sendInvitationEmail({
       to: data.email,
       groomName: data.groomName,
       brideName: data.brideName,
-      indexUrl: `${siteBaseUrl}/i/${slug}`,
+      indexUrl: invitationUrl,
       themeUrls: {
-        main: `${siteBaseUrl}/i/${slug}`,
+        main: invitationUrl,
         developer: `${siteBaseUrl}/i/${slug}/developer`,
         terminal: `${siteBaseUrl}/i/${slug}/terminal`,
       },
     }).catch((error) => console.error('청첩장 이메일 발송 실패(무시)', error));
   }
 
-  return NextResponse.json({ status: 'ok', slug }, { status: 200 });
+  // 관리코드/수정토큰/수정URL 평문은 여기(확정 응답)서 단 한 번 노출된다 — 화면에서 보여주고
+  // 다시 보여주지 않는다. 이후에는 해시만 남아 평문을 복원할 수 없다.
+  return NextResponse.json(
+    { status: 'ok', slug, mode: 'create', manageCode, editToken, editUrl },
+    { status: 200 },
+  );
 }

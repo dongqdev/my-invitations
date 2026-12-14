@@ -21,7 +21,8 @@ export interface ParentInfo {
 
 export interface GalleryImage {
   id: string;
-  file: File;
+  /** 새로 고른 이미지는 File, 수정 모드에서 불러온 기존 이미지는 null(previewUrl이 이미 R2 공개 URL). */
+  file: File | null;
   previewUrl: string;
 }
 

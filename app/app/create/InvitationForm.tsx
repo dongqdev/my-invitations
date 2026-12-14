@@ -288,10 +288,14 @@ interface InvitationFormProps {
    * 전환(미리보기 표시)은 호출하는 쪽(page.tsx)의 책임이다.
    */
   onSubmitSuccess: (data: InvitationFormData) => void;
+  /** 수정 모드에서 기존 청첩장 데이터로 폼을 미리 채운다. 생략하면 빈 폼(생성). */
+  initialData?: InvitationFormData;
 }
 
-export default function InvitationForm({ onSubmitSuccess }: InvitationFormProps) {
-  const [formData, setFormData] = useState<InvitationFormData>(createEmptyInvitationFormData);
+export default function InvitationForm({ onSubmitSuccess, initialData }: InvitationFormProps) {
+  const [formData, setFormData] = useState<InvitationFormData>(
+    () => initialData ?? createEmptyInvitationFormData(),
+  );
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitCount, setSubmitCount] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -396,20 +400,34 @@ export default function InvitationForm({ onSubmitSuccess }: InvitationFormProps)
     setSubmitCount((count) => count + 1);
 
     if (Object.keys(validateInvitationForm(formData)).length !== 0) return;
-    if (!formData.mainImage) return; // 위 검증에서 이미 걸러지지만 아래 타입 좁히기용
+    // 새로 고른 File도 없고 기존 이미지 URL도 없으면 진행 불가(검증에서 이미 걸러짐).
+    if (!formData.mainImage && !formData.mainImagePreviewUrl) return;
 
     setUploadError(null);
     setUploading(true);
     try {
       // 대표 이미지 + 갤러리 이미지를 R2에 업로드하고 그 공개 URL로 미리보기 URL을
       // 교체한다 — 이후 미리보기(InvitationPreview)는 blob URL이 아니라 이 R2 URL을 쓴다.
+      // 수정 모드에서 새로 고르지 않은 이미지는 File이 없고 previewUrl이 이미 공개 URL이므로
+      // 재업로드하지 않고 그대로 재사용한다.
       const [mainImageUrl, galleryUrls] = await Promise.all([
-        uploadImageFile(formData.mainImage),
-        Promise.all(formData.galleryImages.map((image) => uploadImageFile(image.file))),
+        formData.mainImage
+          ? uploadImageFile(formData.mainImage)
+          : Promise.resolve(formData.mainImagePreviewUrl as string),
+        Promise.all(
+          formData.galleryImages.map((image) =>
+            image.file ? uploadImageFile(image.file) : Promise.resolve(image.previewUrl),
+          ),
+        ),
       ]);
 
-      if (formData.mainImagePreviewUrl) URL.revokeObjectURL(formData.mainImagePreviewUrl);
-      formData.galleryImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
+      // blob URL만 정리한다(기존 R2 공개 URL은 revoke 대상이 아니며 no-op).
+      if (formData.mainImage && formData.mainImagePreviewUrl) {
+        URL.revokeObjectURL(formData.mainImagePreviewUrl);
+      }
+      formData.galleryImages.forEach((image) => {
+        if (image.file) URL.revokeObjectURL(image.previewUrl);
+      });
 
       const uploaded: InvitationFormData = {
         ...formData,

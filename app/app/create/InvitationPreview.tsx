@@ -54,6 +54,10 @@ function buildContactsPayload(data: InvitationFormData): WeddingContacts {
 interface InvitationPreviewProps {
   data: InvitationFormData;
   onEdit: () => void;
+  /** 'create'(기본): 새로 발급. 'edit': 기존 청첩장 수정(관리코드 재노출 없음). */
+  mode?: 'create' | 'edit';
+  /** 알림 이메일 입력의 기본값(생성 모드에서 인증한 이메일을 미리 채운다). */
+  notifyEmailDefault?: string;
 }
 
 /**
@@ -66,15 +70,26 @@ interface InvitationPreviewProps {
  */
 type ConfirmState = 'idle' | 'confirming' | 'ready' | 'error';
 
-export default function InvitationPreview({ data, onEdit }: InvitationPreviewProps) {
+export default function InvitationPreview({
+  data,
+  onEdit,
+  mode = 'create',
+  notifyEmailDefault = '',
+}: InvitationPreviewProps) {
+  const isEdit = mode === 'edit';
   const [confirmState, setConfirmState] = useState<ConfirmState>('idle');
   // 확정 성공 시 조립하는 공개 URL(`/i/<slug>`) — 서버 렌더링이라 별도 준비 대기가
   // 없다(harness-a04q.4.2).
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // 생성 모드에서 확정 응답으로 1회 받는 관리(수정) 자격 — 관리코드/원클릭 수정 링크.
+  // 다시 조회할 수 없으므로 화면에서 "지금 보관" 안내와 함께 보여준다.
+  const [manageCode, setManageCode] = useState<string | null>(null);
+  const [editUrl, setEditUrl] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   // 확정되면 링크를 받을 이메일(선택) — 확정 화면에서만 물어본다. 청첩장
   // 자체와는 무관한 배송용 정보라 InvitationFormData에는 넣지 않는다.
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(notifyEmailDefault);
 
   // 실제 청첩장(main.html)을 그대로 렌더링해 iframe에 보여주는 라이브 미리보기.
   // 예전엔 이 컴포넌트가 직접 그린 축소 카드였는데("계좌 정보 등은 다음 단계에서")
@@ -192,8 +207,21 @@ export default function InvitationPreview({ data, onEdit }: InvitationPreviewPro
         }),
       });
       if (!response.ok) throw new Error(`unexpected status ${response.status}`);
-      const result = (await response.json()) as { slug: string };
+      const result = (await response.json()) as {
+        slug: string;
+        mode?: 'create' | 'edit';
+        manageCode?: string;
+        editToken?: string;
+        editUrl?: string;
+      };
       setPublishedUrl(`${window.location.origin}/i/${result.slug}`);
+      if (result.manageCode) setManageCode(result.manageCode);
+      if (result.editUrl) {
+        // 서버가 준 editUrl은 MY_INVITATIONS_API_BASE_URL 기준이라, 로컬/다른 오리진에서도
+        // 보기 좋게 현재 오리진 + 토큰으로 다시 만든다(토큰만 뽑아 재조립).
+        const token = result.editToken ?? result.editUrl.split('/edit/')[1] ?? '';
+        setEditUrl(token ? `${window.location.origin}/edit/${token}` : result.editUrl);
+      }
       setConfirmState('ready');
     } catch (error) {
       console.error('확정 요청 실패', error);
@@ -213,6 +241,17 @@ export default function InvitationPreview({ data, onEdit }: InvitationPreviewPro
     if (copyResetTimerRef.current !== null) clearTimeout(copyResetTimerRef.current);
     setCopied(true);
     copyResetTimerRef.current = setTimeout(() => setCopied(false), 1600);
+  }
+
+  /** 관리코드/수정 링크 등 임의 텍스트 복사 — 어떤 필드를 복사했는지 짧게 표시한다. */
+  async function copyText(field: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    setCopiedField(field);
+    setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1600);
   }
 
   return (
@@ -287,20 +326,30 @@ export default function InvitationPreview({ data, onEdit }: InvitationPreviewPro
               disabled={confirmState === 'confirming'}
               aria-disabled={confirmState === 'confirming'}
             >
-              {confirmState === 'confirming' ? '확정하는 중…' : '확정'}
+              {confirmState === 'confirming'
+                ? isEdit
+                  ? '저장하는 중…'
+                  : '확정하는 중…'
+                : isEdit
+                  ? '수정 저장'
+                  : '확정'}
             </button>
           </div>
         )}
 
         {confirmState === 'error' && (
           <p className={styles.confirmStatusError} role="alert">
-            확정 요청에 실패했어요. 잠시 후 다시 시도해주세요.
+            {isEdit
+              ? '저장 요청에 실패했어요. 잠시 후 다시 시도해주세요.'
+              : '확정 요청에 실패했어요. 잠시 후 다시 시도해주세요.'}
           </p>
         )}
 
         {confirmState === 'ready' && publishedUrl && (
           <div className={styles.statusPanel} role="status">
-            <p className={styles.statusMessage}>청첩장이 배포됐어요!</p>
+            <p className={styles.statusMessage}>
+              {isEdit ? '수정이 저장됐어요!' : '청첩장이 배포됐어요!'}
+            </p>
             <div className={styles.copyButtonWrap}>
               <span className={styles.copyToast} data-visible={copied} aria-live="polite">
                 {copied ? '링크가 복사되었습니다' : ''}
@@ -313,6 +362,85 @@ export default function InvitationPreview({ data, onEdit }: InvitationPreviewPro
                 링크 복사
               </button>
             </div>
+
+            {!isEdit && manageCode && (
+              <div
+                style={{
+                  marginTop: 20,
+                  padding: '16px 18px',
+                  border: '1px solid rgba(0,0,0,0.12)',
+                  borderRadius: 12,
+                  background: 'rgba(0,0,0,0.03)',
+                  textAlign: 'left',
+                }}
+              >
+                <p style={{ fontWeight: 700, margin: '0 0 6px' }}>
+                  나중에 수정하려면 이 코드가 필요해요
+                </p>
+                <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 12px', opacity: 0.8 }}>
+                  이 화면을 벗어나면 다시 보여드리지 않아요. 지금 꼭 복사해 보관하세요. 인증한
+                  이메일로도 같은 내용을 보냈어요.
+                </p>
+
+                <label style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>관리 코드</label>
+                <div
+                  style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 12px' }}
+                >
+                  <code
+                    style={{
+                      flex: 1,
+                      padding: '8px 10px',
+                      background: '#fff',
+                      border: '1px solid rgba(0,0,0,0.12)',
+                      borderRadius: 8,
+                      fontSize: 16,
+                      letterSpacing: 1,
+                    }}
+                  >
+                    {manageCode}
+                  </code>
+                  <button
+                    type="button"
+                    className={styles.linkCopyButton}
+                    onClick={() => void copyText('code', manageCode)}
+                  >
+                    {copiedField === 'code' ? '복사됨' : '복사'}
+                  </button>
+                </div>
+
+                {editUrl && (
+                  <>
+                    <label style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>
+                      원클릭 수정 링크
+                    </label>
+                    <div
+                      style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 0' }}
+                    >
+                      <code
+                        style={{
+                          flex: 1,
+                          padding: '8px 10px',
+                          background: '#fff',
+                          border: '1px solid rgba(0,0,0,0.12)',
+                          borderRadius: 8,
+                          fontSize: 12,
+                          wordBreak: 'break-all',
+                        }}
+                      >
+                        {editUrl}
+                      </code>
+                      <button
+                        type="button"
+                        className={styles.linkCopyButton}
+                        onClick={() => void copyText('editUrl', editUrl)}
+                      >
+                        {copiedField === 'editUrl' ? '복사됨' : '복사'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
