@@ -29,7 +29,7 @@ const configCode = `<span class="${styles.ln}">1</span><span class="${styles.com
 <span class="${styles.ln}">2</span><span class="${styles.kw}">export const</span> <span class="${styles.pn}">invite</span> <span class="${styles.pn}">=</span> {
 <span class="${styles.ln}">3</span>  <span class="${styles.key}">groom</span><span class="${styles.pn}">:</span> <span class="${styles.str}">"이동규"</span><span class="${styles.pn}">,</span>
 <span class="${styles.ln}">4</span>  <span class="${styles.key}">bride</span><span class="${styles.pn}">:</span> <span class="${styles.str}">"장지영"</span><span class="${styles.pn}">,</span>
-<span class="${styles.ln}">5</span>  <span class="${styles.key}">date</span><span class="${styles.pn}">:</span>  <span class="${styles.str}">"2026-11-14"</span><span class="${styles.pn}">,</span>
+<span class="${styles.ln}">5</span>  <span class="${styles.key}">date</span><span class="${styles.pn}">:</span>  <span class="${styles.str}">"2028-10-14"</span><span class="${styles.pn}">,</span>
 <span class="${styles.ln}">6</span>  <span class="${styles.key}">venue</span><span class="${styles.pn}">:</span> <span class="${styles.str}">"서울 · 더채플"</span><span class="${styles.pn}">,</span>
 <span class="${styles.ln}">7</span>  <span class="${styles.key}">photo</span><span class="${styles.pn}">:</span> <span class="${styles.str}">"./main.jpg"</span><span class="${styles.pn}">,</span>
 <span class="${styles.ln}">8</span>}
@@ -46,12 +46,15 @@ const featuresCode = `<span class="${styles.ln}">1</span><span class="${styles.k
 <span class="${styles.ln}">8</span>}`;
 
 const buildLog = `<span class="${styles.g}">$</span> <span class="${styles.pr}">build</span> invitation
-<span class="${styles.ok}">✓</span> cover      대표 사진 · 이름 · 날짜
-<span class="${styles.ok}">✓</span> greeting   모시는 글
-<span class="${styles.ok}">✓</span> gallery    사진 갤러리
+<span class="${styles.ok}">✓</span> cover      대표 사진 · 신랑 ♥ 신부 · 날짜
+<span class="${styles.ok}">✓</span> greeting   모시는 글 · 혼주 소개
+<span class="${styles.ok}">✓</span> countdown  예식까지 D-day
+<span class="${styles.ok}">✓</span> calendar   예식 날짜 달력
 <span class="${styles.ok}">✓</span> location   예식장 · 지도 · 오시는 길
+<span class="${styles.ok}">✓</span> gallery    사진 갤러리
+<span class="${styles.ok}">✓</span> contact    신랑 · 신부 · 혼주 연락처
 <span class="${styles.ok}">✓</span> accounts   마음 전하실 곳 (계좌)
-<span class="${styles.ok}">✓</span> contact    혼주 · 신랑신부 연락처
+<span class="${styles.ok}">✓</span> guestbook  축하 전하기 (방명록)
 <span class="${styles.dim}">—</span>  done in 0.3s → <span class="${styles.link}">invite.dongqdev.com/i/dongq</span>
 <span class="${styles.g}">$</span> <span class="${styles.cursor}"></span>`;
 
@@ -121,11 +124,16 @@ export default function Home() {
             {/* 실제 결과물(청첩장 카드)의 미니 미리보기. 예시 값이라 스크린리더에는 숨긴다. */}
             <div className={styles.previewPane} aria-hidden="true">
               <div className={styles.invCard}>
-                <div className={styles.invPhoto} />
+                <div className={styles.invPhoto}>
+                  {/* 자유 라이선스(Unsplash License) 샘플 웨딩 사진 — 상업적 사용·크레딧 불필요.
+                      앱 정적 자산(public/)에 번들해 핫링크 깨짐을 방지. 세로 카드 비율은 object-fit로 크롭. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={styles.invPhotoImg} src="/wedding-sample.jpg" alt="" />
+                </div>
                 <div className={styles.invInfo}>
                   <span className={styles.invNames}>이동규 · 장지영</span>
                   <span className={styles.invRule} />
-                  <span className={styles.invDate}>2026. 11. 14 SAT</span>
+                  <span className={styles.invDate}>2028. 10. 14 SAT</span>
                 </div>
               </div>
             </div>

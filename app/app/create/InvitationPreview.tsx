@@ -364,44 +364,19 @@ export default function InvitationPreview({
             </div>
 
             {!isEdit && manageCode && (
-              <div
-                style={{
-                  marginTop: 20,
-                  padding: '16px 18px',
-                  border: '1px solid rgba(0,0,0,0.12)',
-                  borderRadius: 12,
-                  background: 'rgba(0,0,0,0.03)',
-                  textAlign: 'left',
-                }}
-              >
-                <p style={{ fontWeight: 700, margin: '0 0 6px' }}>
-                  나중에 수정하려면 이 코드가 필요해요
-                </p>
-                <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 12px', opacity: 0.8 }}>
+              <div className={styles.managePanel}>
+                <p className={styles.manageTitle}>나중에 수정하려면 이 코드가 필요해요</p>
+                <p className={styles.manageDesc}>
                   이 화면을 벗어나면 다시 보여드리지 않아요. 지금 꼭 복사해 보관하세요. 인증한
                   이메일로도 같은 내용을 보냈어요.
                 </p>
 
-                <label style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>관리 코드</label>
-                <div
-                  style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 12px' }}
-                >
-                  <code
-                    style={{
-                      flex: 1,
-                      padding: '8px 10px',
-                      background: '#fff',
-                      border: '1px solid rgba(0,0,0,0.12)',
-                      borderRadius: 8,
-                      fontSize: 16,
-                      letterSpacing: 1,
-                    }}
-                  >
-                    {manageCode}
-                  </code>
+                <span className={styles.manageLabel}>관리 코드</span>
+                <div className={styles.manageRow}>
+                  <code className={styles.manageCode}>{manageCode}</code>
                   <button
                     type="button"
-                    className={styles.linkCopyButton}
+                    className={styles.manageCopyButton}
                     onClick={() => void copyText('code', manageCode)}
                   >
                     {copiedField === 'code' ? '복사됨' : '복사'}
@@ -410,28 +385,14 @@ export default function InvitationPreview({
 
                 {editUrl && (
                   <>
-                    <label style={{ fontSize: 12, fontWeight: 600, opacity: 0.7 }}>
-                      원클릭 수정 링크
-                    </label>
-                    <div
-                      style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0 0' }}
-                    >
-                      <code
-                        style={{
-                          flex: 1,
-                          padding: '8px 10px',
-                          background: '#fff',
-                          border: '1px solid rgba(0,0,0,0.12)',
-                          borderRadius: 8,
-                          fontSize: 12,
-                          wordBreak: 'break-all',
-                        }}
-                      >
+                    <span className={styles.manageLabel}>원클릭 수정 링크</span>
+                    <div className={styles.manageRow}>
+                      <code className={`${styles.manageCode} ${styles.manageCodeUrl}`}>
                         {editUrl}
                       </code>
                       <button
                         type="button"
-                        className={styles.linkCopyButton}
+                        className={styles.manageCopyButton}
                         onClick={() => void copyText('editUrl', editUrl)}
                       >
                         {copiedField === 'editUrl' ? '복사됨' : '복사'}

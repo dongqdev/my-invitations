@@ -2,24 +2,24 @@
   position: relative;
   min-width: 0;
   margin: 0;
-  padding: 22px 18px 18px 22px;
+  padding: 18px 16px 16px 20px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
-  background: var(--color-bg);
+  border-radius: 12px;
+  background: var(--color-surface-2, #0b0e13);
   display: flex;
   flex-direction: column;
   gap: 14px;
   overflow: hidden;
 }
 
-/* 신랑측/신부측을 구분하는 옅은 배경 틴트. 팔레트를 벗어나지 않도록 각
-   측의 accent 컬러를 배경에 아주 낮은 비율로만 섞는다. */
+/* 신랑측/신부측을 구분하는 옅은 배경 틴트. 다크 테마에서 섹션(surface)보다 한 단계
+   더 가라앉은 카드(surface-2)에 각 측 accent를 아주 낮은 비율로만 섞어 구분한다. */
 .card[data-side='groom'] {
-  background: color-mix(in srgb, var(--color-accent-groom) 5%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-accent-groom) 7%, var(--color-surface-2, #0b0e13));
 }
 
 .card[data-side='bride'] {
-  background: color-mix(in srgb, var(--color-accent-bride) 5%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-accent-bride) 7%, var(--color-surface-2, #0b0e13));
 }
 
 /* 좌측 accent bar — 봉투 리본을 연상시키는 악센트를 세로로 세워, 카드를
@@ -53,9 +53,10 @@
   display: block;
   width: 100%;
   padding: 0;
-  font-family: var(--font-display), serif;
+  font-family: var(--font-body), sans-serif;
   font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--color-ink);
 }
 
