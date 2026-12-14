@@ -1,5 +1,4 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+import { TEMPLATES } from './templatesData';
 import { convert as romanizeHangul } from 'hangul-romanization';
 import { parse as parseYaml } from 'yaml';
 
@@ -18,15 +17,6 @@ import { parse as parseYaml } from 'yaml';
  * 주입하고, `js/private.js`(어댑터 버전)가 그 값으로 `/api/accounts/<slug>`·
  * `/api/contacts/<slug>`를 각각 fetch한다.
  */
-
-/** `next start`/`next dev` 프로세스는 항상 `app/` 안에서 실행된다(`lib/slug.ts`의
- * `getCustomDir()`과 동일 가정) — 번들러가 `__dirname`을 그대로 보존하지 않으므로
- * (Next 서버 번들에서 합성 경로로 치환됨, 실측) `process.cwd()` 기반으로 고정한다. */
-function getTemplatesDir(): string {
-  return (
-    process.env.MY_INVITATIONS_TEMPLATES_DIR ?? path.join(process.cwd(), 'lib', 'nerdkim-templates')
-  );
-}
 
 /**
  * `lib/nerdkim-templates/config.yaml`의 스키마. 세 테마 공통으로 폼과 무관하게
@@ -64,7 +54,7 @@ interface TemplateCopy {
 /** 매 생성마다 `config.yaml`을 새로 읽는다 — 파일 하나 읽는 비용은 무시할 만하고,
  * 문구를 고친 직후 서버 재시작 없이 바로 반영되는 쪽이 캐싱보다 유용하다. */
 async function loadTemplateCopy(): Promise<TemplateCopy> {
-  const raw = await fs.readFile(path.join(getTemplatesDir(), 'config.yaml'), 'utf-8');
+  const raw = TEMPLATES['config.yaml'];
   return parseYaml(raw) as TemplateCopy;
 }
 
@@ -464,7 +454,7 @@ export async function generateNerdkimInvitation(
   const files = new Map<string, string>();
 
   for (const theme of THEME_FILES) {
-    let html = await fs.readFile(path.join(getTemplatesDir(), theme.file), 'utf-8');
+    let html = TEMPLATES[theme.file];
 
     html = applyConditionalBlocks(html, emptyInfoKeys);
 
@@ -514,7 +504,7 @@ async function inlineCss(html: string, themeFile: string): Promise<string> {
   const cssFile = themeFile.replace('.html', '.css');
   const linkPattern = new RegExp(`<link rel="stylesheet" href="css/${cssFile}" />`);
   if (!linkPattern.test(html)) return html;
-  const css = await fs.readFile(path.join(getTemplatesDir(), 'css', cssFile), 'utf-8');
+  const css = TEMPLATES[`css/${cssFile}`];
   return html.replace(linkPattern, `<style>\n${css}\n</style>`);
 }
 
@@ -531,11 +521,9 @@ async function inlineJs(
   }[themeFile];
   if (!themeJsFile) return html;
 
-  const [configJs, privateJs, themeJs] = await Promise.all([
-    fs.readFile(path.join(getTemplatesDir(), 'js', 'config.js'), 'utf-8'),
-    fs.readFile(path.join(getTemplatesDir(), 'js', 'private.js'), 'utf-8'),
-    fs.readFile(path.join(getTemplatesDir(), 'js', themeJsFile), 'utf-8'),
-  ]);
+  const configJs = TEMPLATES['js/config.js'];
+  const privateJs = TEMPLATES['js/private.js'];
+  const themeJs = TEMPLATES[`js/${themeJsFile}`];
 
   const dataScript =
     `window.__WEDDING__=${embedJson(weddingJson)};` +

@@ -1,21 +1,13 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import type { ContactKey, WeddingContacts } from './contactTypes';
 
 /**
- * 연락처(전화번호) 저장소 — `accountStore.ts`와 완전히 같은 패턴. 전화번호도
- * 개인정보라 public 레포(git)에는 절대 넣지 않고, git 워크트리 밖 서버 로컬
- * 경로에 슬러그별 JSON으로 둔다. 페이지는 `/api/contacts/<slug>`를 통해서만
- * 이 데이터를 읽는다.
+ * 연락처(전화번호) 저장소 — `accountStore.ts`와 같은 패턴. (CF 이관) 서버 로컬 fs에서
+ * Cloudflare D1(테이블 `contacts`, slug→JSON)로 전환. 전화번호도 개인정보라 public git에
+ * 넣지 않고 조회 API(`/api/contacts/<slug>`) 뒤에서만 D1로 읽는다.
  */
 
 export type { ContactKey, WeddingContacts };
-
-const DEFAULT_STORE_DIR = '/root/.my-invitations-contacts';
-
-function getStoreDir(): string {
-  return process.env.MY_INVITATIONS_CONTACTS_DIR ?? DEFAULT_STORE_DIR;
-}
 
 function assertSafeSlug(slug: string): void {
   if (!slug || slug.includes('/') || slug.includes('\\') || slug.includes('..')) {
@@ -23,23 +15,26 @@ function assertSafeSlug(slug: string): void {
   }
 }
 
-function filePathFor(slug: string): string {
-  assertSafeSlug(slug);
-  return path.join(getStoreDir(), `${slug}.json`);
+function db(): D1Database {
+  return getCloudflareContext().env.my_invitations;
 }
 
 export async function saveContacts(slug: string, data: WeddingContacts): Promise<void> {
-  const dir = getStoreDir();
-  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
-  await fs.writeFile(filePathFor(slug), JSON.stringify(data, null, 2), { mode: 0o600 });
+  assertSafeSlug(slug);
+  await db()
+    .prepare(
+      'INSERT INTO contacts (slug, data, updated_at) VALUES (?1, ?2, ?3) ' +
+        'ON CONFLICT(slug) DO UPDATE SET data = ?2, updated_at = ?3',
+    )
+    .bind(slug, JSON.stringify(data), Date.now())
+    .run();
 }
 
 export async function getContacts(slug: string): Promise<WeddingContacts | null> {
-  try {
-    const raw = await fs.readFile(filePathFor(slug), 'utf-8');
-    return JSON.parse(raw) as WeddingContacts;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw err;
-  }
+  assertSafeSlug(slug);
+  const row = await db()
+    .prepare('SELECT data FROM contacts WHERE slug = ?1')
+    .bind(slug)
+    .first<{ data: string }>();
+  return row ? (JSON.parse(row.data) as WeddingContacts) : null;
 }

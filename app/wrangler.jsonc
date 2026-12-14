@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-invitations",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-03-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "my_invitations",
+      "database_name": "my-invitations",
+      "database_id": "51dd77d9-a0a8-4d70-abd6-e6fed1ce1cd6"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "IMAGES_R2",
+      "bucket_name": "dongq-storage-10"
+    }
+  ],
+  "vars": {
+    "R2_PUBLIC_URL": "https://pub-82dd28b7c0a8473dae2955ceaec9accc.r2.dev",
+    "R2_OBJECT_PREFIX": "my-invitations",
+    "MAIL_FROM": "noreply@dongqdev.com"
+  }
+}

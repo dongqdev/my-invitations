@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextResponse } from 'next/server';
 import { uploadToR2 } from '@/lib/r2';
 
@@ -30,12 +30,13 @@ export async function POST(request: Request) {
 
   // 오브젝트 키: <prefix>/<uuid>/<원본파일명>. 한글 등 비ASCII 파일명도 키 자체에는 그대로
   // 들어간다(R2가 UTF-8을 받아준다) — 공개 URL을 만들 때만 세그먼트별로 인코딩한다(uploadToR2).
-  const prefix = (process.env.R2_OBJECT_PREFIX || 'my-invitations').replace(/\/$/, '');
-  const key = `${prefix}/${randomUUID()}/${file.name}`;
+  const { env } = getCloudflareContext();
+  const prefix = (env.R2_OBJECT_PREFIX || 'my-invitations').replace(/\/$/, '');
+  const key = `${prefix}/${crypto.randomUUID()}/${file.name}`;
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const url = await uploadToR2(buffer, key, file.type || 'application/octet-stream');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const url = await uploadToR2(bytes, key, file.type || 'application/octet-stream');
     return NextResponse.json({ url }, { status: 200 });
   } catch (error) {
     console.error('R2 업로드 실패', error);
