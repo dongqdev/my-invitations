@@ -116,6 +116,76 @@ function createEmptyParent(): ParentInfo {
   };
 }
 
+/** 미래의 가장 가까운 토요일(기본 약 6개월 뒤) 정오를 `datetime-local` 형식으로. */
+function nextSaturdayLocal(daysAhead = 180): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  while (d.getDay() !== 6) d.setDate(d.getDate() + 1); // 토요일(6)까지 전진
+  d.setHours(12, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * 테스트용 자동입력 데이터. 랜딩의 "청첩장 만들기" 버튼을 2초 내 5번 눌러 발동되는
+ * 테스트 모드에서만 쓰인다(일반 생성 흐름과 저장 값은 동일 — 별도 플래그로 DB를
+ * 오염시키지 않는다). 대표 이미지/갤러리는 번들된 public/wedding-sample.jpg를 가리켜
+ * 추가 업로드 없이 바로 발행까지 테스트할 수 있다(File이 null이라 runSubmit이
+ * previewUrl을 그대로 재사용한다). 모든 값은 사용자가 그대로 수정할 수 있다.
+ */
+export function createTestInvitationFormData(): InvitationFormData {
+  const groomName = '김민준';
+  const brideName = '이서연';
+  return {
+    mainImage: null,
+    mainImagePreviewUrl: '/wedding-sample.jpg',
+    galleryImages: [{ id: 'test-gallery-1', file: null, previewUrl: '/wedding-sample.jpg' }],
+    title: `${groomName} ♥ ${brideName}, 결혼합니다`,
+    content: `신랑 ${groomName}, 신부 ${brideName}\n오랜 시간 서로를 바라보며 걸어온 두 사람이\n이제 하나의 이름으로 살아가려 합니다.\n저희의 새로운 시작을 축복해 주시면 감사하겠습니다.`,
+    weddingDateTime: nextSaturdayLocal(),
+    groomName,
+    brideName,
+    groomOwn: {
+      name: groomName,
+      account: { bank: '카카오뱅크', holder: groomName, accountNumber: '3333-01-1234567' },
+    },
+    brideOwn: {
+      name: brideName,
+      account: { bank: '국민은행', holder: brideName, accountNumber: '123456-78-901234' },
+    },
+    groomFather: {
+      name: '김정호',
+      account: { bank: '신한은행', holder: '김정호', accountNumber: '110-123-456789' },
+    },
+    groomMother: createEmptyParent(),
+    brideFather: {
+      name: '이상현',
+      account: { bank: '우리은행', holder: '이상현', accountNumber: '1002-123-456789' },
+    },
+    brideMother: createEmptyParent(),
+    venueName: '더채플앳논현',
+    venueHall: '3층 그랜드홀',
+    venueAddress: '서울특별시 강남구 논현로 549',
+    venueFloor: '지하 1층 주차, 3층 예식',
+    venueSubway: '7호선 학동역',
+    venueLat: 37.5172,
+    venueLng: 127.0286,
+    venueMapZoom: 0,
+    phones: {
+      groom: '010-1234-5678',
+      bride: '010-2345-6789',
+      groomFather: '010-3456-7890',
+      groomMother: '010-4567-8901',
+      brideFather: '010-5678-9012',
+      brideMother: '010-6789-0123',
+    },
+    infoSubway: '7호선 학동역 3번 출구에서 도보 5분이에요.',
+    infoBus: '간선버스 146, 360 / 지선버스 3412',
+    infoParking: '건물 지하 1~3층 주차 가능, 예식 3시간 무료예요.',
+    infoMeal: '3층 뷔페 레스토랑에서 식사 안내해 드려요.',
+  };
+}
+
 export function createEmptyInvitationFormData(): InvitationFormData {
   return {
     mainImage: null,

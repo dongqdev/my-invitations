@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { JetBrains_Mono, Noto_Sans_KR, Nanum_Myeongjo } from 'next/font/google';
 import styles from './page.module.css';
+import CreateCtaButton from './CreateCtaButton';
 
 // 개발자 감성(터미널·코드 에디터) 메인. 나머지 앱의 Noto Sans KR 본문 폰트는 그대로
 // 쓰고, 코드/터미널용 모노스페이스(JetBrains Mono)와 청첩장 미리보기 카드용 명조
@@ -79,9 +80,9 @@ export default function Home() {
             <a className={styles.navlink} href="#build">
               빌드
             </a>
-            <Link className={`${styles.btn} ${styles.btnPrimary}`} href="/create">
+            <CreateCtaButton className={`${styles.btn} ${styles.btnPrimary}`}>
               청첩장 만들기
-            </Link>
+            </CreateCtaButton>
           </div>
         </div>
       </nav>
@@ -99,9 +100,9 @@ export default function Home() {
             채우면 끝입니다.
           </p>
           <div className={styles.heroCtas}>
-            <Link className={`${styles.btn} ${styles.btnPrimary} ${styles.btnLg}`} href="/create">
+            <CreateCtaButton className={`${styles.btn} ${styles.btnPrimary} ${styles.btnLg}`}>
               $ 청첩장 만들기
-            </Link>
+            </CreateCtaButton>
             <a className={`${styles.btn} ${styles.btnGhost} ${styles.btnLg}`} href="#build">
               예시 열어보기
             </a>
@@ -273,9 +274,9 @@ export default function Home() {
             5분이면 됩니다
           </h2>
           <p className={styles.finalP}>사진과 정보만 준비하세요. 나머지는 빌드가 합니다.</p>
-          <Link className={`${styles.btn} ${styles.btnPrimary} ${styles.btnLg}`} href="/create">
+          <CreateCtaButton className={`${styles.btn} ${styles.btnPrimary} ${styles.btnLg}`}>
             $ 청첩장 만들기
-          </Link>
+          </CreateCtaButton>
           <div className={styles.cmdline}>
             <span className={styles.pr}>~/</span>준비물: 사진 1장 · 이름 · 날짜 · 장소
           </div>
