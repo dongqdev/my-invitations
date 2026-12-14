@@ -137,7 +137,7 @@ export default function EmailGate({ onVerified }: EmailGateProps) {
             </p>
           )}
 
-          <div className={styles.submitBar}>
+          <div className={styles.gateSubmitBar}>
             {step === 'email' ? (
               <button
                 type="button"

@@ -786,6 +786,18 @@
   flex-wrap: wrap;
 }
 
+/* EmailGate 전용 제출 영역 — 버튼을 감싼 프레임(표면 배경·보더·그림자·패딩)을 없애
+   버튼이 단독으로 보이게 한다. 버튼/도움말 정렬(flex)만 유지한다. 다른 화면의
+   .submitBar(수정 /edit 등)는 그대로 둔다. */
+.gateSubmitBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
 .submitHelper {
   margin: 0;
   font-size: 13px;
