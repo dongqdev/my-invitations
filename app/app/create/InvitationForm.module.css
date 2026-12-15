@@ -1,50 +1,42 @@
 .page {
-  /* 2026-09-03 팔레트 정리 — 이전 크림(#fbf7f0)+황토색(#b98b4e) 조합이 "누리끼리"하다는
-     사용자 피드백으로 전면 교체. 톤을 덜어내고 중성 그레이 배경 + 세이지 그린 단일
-     악센트로 정리했다(청첩장 템플릿 자체의 색은 그대로 — 이건 /create 입력폼 전용 톤). */
-  --color-bg: #f7f7f5;
-  --color-surface: #ffffff;
-  --color-ink: #2b2a26;
-  --color-ink-soft: #6b6558;
-  --color-ink-faint: #8f8878;
-  --color-primary: #5f7554;
-  --color-primary-dark: #43563a;
-  --color-primary-contrast: #fffdf8;
-  /* 예전엔 --color-gold(#b98b4e, 황토색)가 모든 입력창의 hover/focus 테두리·진행바·
-     eyebrow 텍스트에 공통으로 쓰여, 폼 전체가 누런 톤으로 보이는 주 원인이었다.
-     별도 색을 새로 만드는 대신 이미 있는 --color-primary(세이지 그린, 제출 버튼과
-     동일 색)를 그대로 참조해 폼 전체의 악센트를 하나로 통일한다 — 사용하는 곳
-     (InvitationForm.tsx/ImageUploads.tsx/ParentAccountFields.tsx)은 전부 그대로 두고
-     이 값만 바꿔도 전체가 같이 바뀐다. */
-  --color-gold: var(--color-primary);
-  /* focus-visible 전용: 배경(--color-bg)/흰색(--color-surface) 모두에서 WCAG 1.4.11
-     포커스 인디케이터 최소기준(3:1)을 확보하려고 --color-gold를 15% 어둡게 만든 톤.
-     ParentAccountFields.module.css의 focus-visible도 같은 변수를 쓴다(DOM 상 .page
-     하위라 커스텀 프로퍼티가 그대로 상속됨). */
-  --color-gold-focus: color-mix(in srgb, var(--color-gold) 85%, black);
-  --color-accent-groom: var(--color-gold);
-  --color-accent-bride: #b9757f;
-  /* 예식장/오시는 길 섹션 전용 악센트 — 계좌 섹션의 신랑/신부 색과 겹치지 않게
-     "장소·안내" 계열의 차분한 새 색 둘을 팔레트에 추가한다(harness-mnr 폼
-     디자인 정리, 기능 변경 없음). */
-  --color-accent-venue: #4c7a8c;
-  --color-accent-route: #a97155;
-  --color-border: #e3e3e0;
-  --color-border-strong: #cfcfc9;
-  --color-error: #b3261e;
-  --color-error-bg: #fcecea;
-  --color-success-bg: #eef2e7;
-  --color-success-text: #3f5233;
-  --radius-outer: 24px;
-  --radius-inner: 12px;
-  --shadow-card: 0 1px 2px rgba(43, 42, 38, 0.04), 0 8px 24px -12px rgba(43, 42, 38, 0.12);
+  /* 2026-12 디자인 통일 — 랜딩(홈)의 개발자/터미널 다크 테마를 입력폼에도 그대로 적용한다.
+     기존 입력폼 전용 세이지 그린/크림 팔레트는 폐기. 컴포넌트 CSS가 참조하는 토큰 "이름"은
+     유지하고 값만 홈(page.module.css)의 값으로 바꿔, 하위 모듈(ImageUploads/ParentAccountFields)
+     까지 한 번에 전환되게 한다. 섹션별 악센트는 홈의 syntax 색 계열로 매핑한다. */
+  --color-bg: #0a0d12; /* 홈 --bg: 페이지 배경 + 입력창 바닥(카드보다 어둡게 함몰) */
+  --color-surface: #11161e; /* 홈 --panel: 섹션 카드 */
+  --color-surface-2: #0b0e13; /* 홈 --panel-2 */
+  --color-ink: #e6edf3;
+  --color-ink-soft: #9aa7b4;
+  --color-ink-faint: #5d6a78;
+  --color-primary: #a3e635; /* 홈 --lime: 메인 악센트 */
+  --color-primary-dark: #b6ef5a; /* 버튼 hover(더 밝은 라임) + 다크 위 라임 텍스트 */
+  --color-primary-contrast: #16210d; /* 홈 --lime-ink: 라임 버튼 위 텍스트 */
+  --color-gold: var(--color-primary); /* 전역 악센트 별칭(입력 hover/진행바/eyebrow) */
+  /* 다크 배경에서는 라임 자체가 3:1을 넘으므로 포커스 링도 라임 그대로 쓴다
+     (ParentAccountFields.module.css의 focus-visible도 이 변수를 상속받아 쓴다). */
+  --color-gold-focus: var(--color-primary);
+  --color-accent-groom: var(--color-primary); /* 신랑측 = 라임 */
+  --color-accent-bride: #ff7b9c; /* 신부측 = 핑크(홈 --kw) */
+  --color-accent-venue: #7dd3fc; /* 예식장 = 스카이(홈 --sx-key) */
+  --color-accent-route: #e3b341; /* 오시는 길 = 앰버(홈 --fn) */
+  --color-border: #1e2630; /* 홈 --line */
+  --color-border-strong: #2a3542;
+  --color-error: #ff8089;
+  --color-error-bg: rgba(255, 128, 137, 0.12);
+  --color-success-bg: rgba(163, 230, 53, 0.1);
+  --color-success-text: #a3e635;
+  --radius-outer: 16px;
+  --radius-inner: 10px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02), 0 24px 60px -36px rgba(0, 0, 0, 0.9);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-mono-stack: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   min-height: 100vh;
   background: var(--color-bg);
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(76, 122, 140, 0.06), transparent 40%),
-    radial-gradient(circle at 88% 92%, rgba(95, 117, 84, 0.07), transparent 45%);
+    radial-gradient(circle at 12% 8%, rgba(125, 211, 252, 0.05), transparent 40%),
+    radial-gradient(circle at 88% 92%, rgba(163, 230, 53, 0.06), transparent 45%);
   color: var(--color-ink);
   padding: 48px 20px 96px;
 }
@@ -61,20 +53,32 @@
 }
 
 .eyebrow {
-  font-family: var(--font-body), sans-serif;
+  font-family: var(--font-mono-stack);
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--color-gold);
-  text-transform: uppercase;
   margin: 0 0 14px;
 }
 
+/* 생성 위저드 상단 라벨을 테스트 자동입력 트리거(버튼)로 쓸 때 — 버튼 기본 외형을 지우고
+   라벨처럼 보이게 한다(글자 영역만 클릭). 접근성상 실제 button이라 키보드로도 동작한다. */
+.eyebrowTrigger {
+  display: block;
+  width: fit-content;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: default;
+}
+
 .title {
-  font-family: var(--font-display), serif;
+  font-family: var(--font-body), sans-serif;
   font-size: clamp(28px, 6vw, 38px);
-  line-height: 1.35;
+  line-height: 1.18;
   font-weight: 700;
+  letter-spacing: -0.03em;
   margin: 0 0 16px;
   color: var(--color-ink);
   text-wrap: balance;
@@ -135,6 +139,176 @@
 
 @media (prefers-reduced-motion: reduce) {
   .progressBarFill {
+    transition: none;
+  }
+}
+
+/* ---------- Step wizard bar ---------- */
+
+.stepbar {
+  margin-bottom: 28px;
+}
+
+.stepbarMeta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-family: var(--font-mono-stack);
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.stepbarMetaNum {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--color-primary-dark);
+}
+
+.stepbarMetaTotal {
+  color: var(--color-ink-faint);
+}
+
+.stepbarMetaDot {
+  color: var(--color-ink-faint);
+}
+
+.stepbarMetaTitle {
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+.steplist {
+  list-style: none;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 52px;
+}
+
+.stepDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  color: var(--color-ink-soft);
+  font-family: var(--font-mono-stack);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.stepDot:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.stepDot:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.stepDot:focus-visible {
+  outline: none;
+  border-color: var(--color-gold-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-focus) 40%, transparent);
+}
+
+.stepDot:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* 완료된 필수 단계 — 라임 채움 + 체크 */
+.stepDotComplete {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.stepDotComplete:hover:not(:disabled) {
+  color: var(--color-primary-contrast);
+}
+
+/* 방문했지만 아직 필수 미완 — 주의를 끄는 점선/강조 테두리 */
+.stepDotTodo {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-error) 60%, var(--color-border-strong));
+  color: var(--color-error);
+}
+
+/* 현재 단계 — 라임 링(완료/미완 어떤 상태든 최우선으로 보이게) */
+.stepDotCurrent,
+.stepDotCurrent.stepDotComplete,
+.stepDotCurrent.stepDotTodo {
+  border-style: solid;
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+
+.stepItemLabel {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+.stepItemLabelCurrent {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.stepProgressTrack {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.stepProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-gold);
+  transition: width 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepDot:active:not(:disabled) {
+    transform: none;
+  }
+
+  .stepProgressFill {
     transition: none;
   }
 }
@@ -215,9 +389,10 @@
 }
 
 .sectionTitle {
-  font-family: var(--font-display), serif;
+  font-family: var(--font-body), sans-serif;
   font-size: 19px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 0;
   color: var(--color-ink);
 }
@@ -321,9 +496,9 @@
 }
 
 .presetButton {
-  font-family: var(--font-body), sans-serif;
+  font-family: var(--font-mono-stack);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 0 16px;
   min-height: 44px;
   border-radius: 999px;
@@ -379,9 +554,9 @@
 
 .addressSearchButton {
   flex-shrink: 0;
-  font-family: var(--font-body), sans-serif;
+  font-family: var(--font-mono-stack);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-primary-dark);
   background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg));
   border: 1px solid var(--color-border-strong);
@@ -463,7 +638,7 @@
 
 .dateTimeField input {
   padding-left: 42px;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 /* 크롬 계열의 기본 캘린더 아이콘을 옅게 눌러 둔다(사파리 등 미지원 브라우저는
@@ -623,6 +798,43 @@
   flex-wrap: wrap;
 }
 
+/* EmailGate 전용 — 입력란 + 라임 버튼을 한 줄(인라인)로: 입력란이 늘어나고(flex:1)
+   버튼이 오른쪽에 붙는다. 버튼을 감싼 프레임(표면 배경·보더·그림자·패딩)은 두지 않아
+   버튼이 단독으로 보인다. 좁은 화면(≤560px)에선 세로로 스택되고 버튼이 가로를 꽉 채운다.
+   공유 .submitBar(수정 /edit 등)는 그대로 둔다. */
+.gateRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.gateRow > .field {
+  flex: 1 1 auto;
+}
+
+.gateRow > .submitButton {
+  flex: 0 0 auto;
+}
+
+/* 입력 줄 아래 보조 안내(스팸 방지 설명 등) — 작은 글씨. */
+.gateHelper {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 560px) {
+  .gateRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gateRow > .submitButton {
+    width: 100%;
+  }
+}
+
 .submitHelper {
   margin: 0;
   font-size: 13px;
@@ -631,7 +843,7 @@
 }
 
 .submitButton {
-  font-family: var(--font-body), sans-serif;
+  font-family: var(--font-mono-stack);
   font-weight: 700;
   font-size: 15px;
   color: var(--color-primary-contrast);
@@ -673,4 +885,202 @@
   .submitButton:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* ---------- Step panel transition ---------- */
+
+.stepPanel {
+  animation: stepIn 260ms var(--ease-out);
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepPanel {
+    animation: none;
+  }
+}
+
+/* 선택된 톤 칩 — 라임 테두리/텍스트로 활성 상태를 표시 */
+.presetButtonActive,
+.presetButtonActive:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg));
+}
+
+/* 예식장 단계 안의 "오시는 길" 하위 제목 */
+.routeIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.subheadTitle {
+  font-family: var(--font-body), sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* ---------- Wizard navigation ---------- */
+
+.wizardNav {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-outer);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+  margin-top: 4px;
+}
+
+.navHelper {
+  margin: 0;
+  flex: 1 1 auto;
+  text-align: center;
+  font-family: var(--font-mono-stack);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-faint);
+  min-width: 0;
+}
+
+.navBack {
+  flex-shrink: 0;
+  font-family: var(--font-mono-stack);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-inner);
+  padding: 12px 20px;
+  min-height: 48px;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.navBack:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.navBack:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.navBack:focus-visible {
+  outline: none;
+  border-color: var(--color-gold-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-focus) 40%, transparent);
+}
+
+.navBack:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.navNext {
+  flex-shrink: 0;
+  font-family: var(--font-mono-stack);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--color-primary-contrast);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-inner);
+  padding: 12px 26px;
+  min-height: 48px;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.navNext:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.navNext:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.navNext:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+.navNext:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navBack,
+  .navNext {
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .navBack:active:not(:disabled),
+  .navNext:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------- Review step summary ---------- */
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.reviewRow {
+  display: flex;
+  gap: 14px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.reviewRow:last-child {
+  border-bottom: none;
+}
+
+.reviewKey {
+  flex: 0 0 84px;
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: 13px;
+}
+
+.reviewVal {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-ink);
+  word-break: break-word;
 }

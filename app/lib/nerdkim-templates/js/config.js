@@ -631,53 +631,17 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
-/* 네이버 지도 embed. main과 개발자 version의 '오시는 길'에서 쓴다.
-   #naverMap 요소가 있고 키가 설정돼 있을 때만 지도를 그린다.
-   키가 없거나 load에 실패하면 container에 .is-fallback을 붙여 안내 문구(.map-note)를 노출하고,
-   네이버 지도와 카카오맵 길찾기 button으로 유도한다. */
+/* '오시는 길' 지도. main과 개발자 version에서 쓴다.
+   지도는 server(generateInvitation.ts)에서 URL 방식 iframe(Google Maps output=embed)으로
+   #naverMap 안에 직접 주입한다 — 도메인 등록이 필요한 네이버 지도 JS SDK는 더 쓰지 않는다.
+   좌표가 있으면 iframe이 들어오고, 없으면 container에 .is-fallback을 붙여 안내 문구(.map-note)를
+   노출하고 네이버 지도와 카카오맵 길찾기 button으로 유도한다. */
 function initNaverMap() {
   var box = document.getElementById('naverMap');
   if (!box) return;
-  var cfg = CONFIG.naverMap || {};
-  // 키(ncpKeyId)는 invitation.conf 의 NAVER_MAP_KEY_ID 가 window.__NAVER_MAP_KEY__ 로 주입된다.
-  // 없으면 아래 cfg.keyId로 fallback하는데 그쪽은 늘 비어 있다.
-  var keyId = (typeof window !== 'undefined' && window.__NAVER_MAP_KEY__) || cfg.keyId || '';
-  function fallback() {
+  if (!box.querySelector('iframe')) {
     box.classList.add('is-fallback');
   }
-  if (!keyId) {
-    fallback();
-    return;
-  }
-
-  var s = document.createElement('script');
-  s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(keyId);
-  // 인증에 실패하면(잘못된 키이거나 NCP에 domain이 미등록이면) 네이버 API가 부르는 전역 callback.
-  // 깨진 지도나 빈 지도 대신 안내 문구(.is-fallback)로 떨어지게 한다. 네이버가 권장하는 훅이다.
-  window.navermap_authFailure = fallback;
-
-  s.onload = function () {
-    if (!window.naver || !naver.maps) {
-      fallback();
-      return;
-    }
-    var pos = new naver.maps.LatLng(cfg.lat, cfg.lng);
-    box.innerHTML = ''; // 안내 문구를 지운 뒤 지도를 그린다
-    var map = new naver.maps.Map(box, {
-      center: pos,
-      zoom: cfg.zoom || 16,
-      scrollWheel: false, // page scroll이 지도에 갇히지 않게
-      draggable: false, // drag(패닝) 잠금. 약도가 손으로 안 움직이게.
-      pinchZoom: false, // pinch zoom 잠금
-      disableDoubleTapZoom: true, // double tap zoom 잠금
-      disableDoubleClickZoom: true, // 더블클릭 zoom 잠금
-      disableKineticPan: true, // 관성 이동 잠금
-      keyboardShortcuts: false, // 키보드 이동 잠금
-    });
-    new naver.maps.Marker({ position: pos, map: map, title: cfg.label || '' });
-  };
-  s.onerror = fallback;
-  document.head.appendChild(s);
 }
 
 document.addEventListener('DOMContentLoaded', initNaverMap);

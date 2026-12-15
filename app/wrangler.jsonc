@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-invitations",
+  // 커스텀 엔트리(worker.ts)가 OpenNext 생성 워커의 fetch를 위임하고 Cron용 scheduled를
+  // 덧붙인다. OpenNext는 여전히 .open-next/worker.js를 생성하며 worker.ts가 그걸 import한다.
+  "main": "worker.ts",
+  "compatibility_date": "2025-03-25",
+  "compatibility_flags": ["nodejs_compat"],
+  // 자동삭제: 매일 1회(18:00 UTC = 03:00 KST). owner가 있는 청첩장 중 예식 + 3일 지난 건 삭제.
+  "triggers": {
+    "crons": ["0 18 * * *"]
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "my_invitations",
+      "database_name": "my-invitations",
+      "database_id": "51dd77d9-a0a8-4d70-abd6-e6fed1ce1cd6"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "IMAGES_R2",
+      "bucket_name": "dongq-storage-10"
+    }
+  ],
+  "vars": {
+    "R2_PUBLIC_URL": "https://pub-82dd28b7c0a8473dae2955ceaec9accc.r2.dev",
+    "R2_OBJECT_PREFIX": "my-invitations",
+    "MAIL_FROM": "noreply@dongqdev.com",
+    "MY_INVITATIONS_API_BASE_URL": "https://invite.dongqdev.com"
+  }
+}

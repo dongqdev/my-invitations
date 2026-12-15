@@ -1,28 +1,16 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 /**
  * 슬러그별 "예식 일시 + (선택) 통보용 이메일" 메타데이터 저장소.
  *
- * 목적은 자동삭제(사용자 요청, 2026-08-23): 예식일로부터 30일이 지난
- * 청첩장을 스케줄러(`scripts/cleanupExpiredInvitations.mjs`)가 자동으로
- * 지운다. 처음엔 "custom/20261102/" 처럼 슬러그 자체를 날짜로 바꾸는 안이
- * 나왔지만, 이미 하객들에게 공유된 사람이름 기반 슬러그(예:
- * custom/donggyu_jongchang/)를 바꾸면 기존 링크가 깨진다 — 그래서 슬러그는
- * 그대로 두고, 이 파일이 "그 슬러그의 예식일시"만 별도로 기억한다.
+ * 목적은 자동삭제: 예식일로부터 3일이 지난 청첩장을 Cron이 자동으로 지운다(owner가 있는
+ * 건만 — `lib/autoDelete.ts`). 이 파일은 그 슬러그의 예식일시(+선택 이메일)만 기억한다.
  *
- * accountStore.ts와 같은 이유로 git 워크트리 밖(`/root/.my-invitations-meta/`)에
- * 슬러그별 JSON으로 둔다 — 계좌처럼 극비는 아니지만 청첩장 페이지 자체와
- * 수명주기가 다른 운영 데이터라 정적 산출물에 섞지 않는다.
- *
- * 서버 전용 모듈이다(Node `fs`).
+ * (CF 이관) 서버 로컬 fs에서 Cloudflare D1(테이블 `invitation_meta`, slug→JSON)로 전환.
+ * 자동삭제 스케줄러는 CF Cron Trigger(`worker.ts`의 scheduled → runAutoDelete)로 돈다.
+ * 과거의 30일/7일 경고 메일 설계는 "예식 3일 후 삭제 + 완료 메일에서 사전 고지"로 정리하며
+ * 폐지했다(별도 경고 메일 없음). 서버 전용 모듈.
  */
-
-const DEFAULT_STORE_DIR = '/root/.my-invitations-meta';
-
-function getStoreDir(): string {
-  return process.env.MY_INVITATIONS_META_DIR ?? DEFAULT_STORE_DIR;
-}
 
 function assertSafeSlug(slug: string): void {
   if (!slug || slug.includes('/') || slug.includes('\\') || slug.includes('..')) {
@@ -30,9 +18,8 @@ function assertSafeSlug(slug: string): void {
   }
 }
 
-function filePathFor(slug: string): string {
-  assertSafeSlug(slug);
-  return path.join(getStoreDir(), `${slug}.json`);
+function db(): D1Database {
+  return getCloudflareContext().env.my_invitations;
 }
 
 export interface InvitationMeta {
@@ -42,51 +29,69 @@ export interface InvitationMeta {
   email?: string;
   /** confirm이 이 메타를 쓴 시각(ISO). 디버깅/감사용. */
   publishedAt: string;
-  /** 삭제 7일 전 경고 메일을 이미 보냈으면 true — 스케줄러가 매일 돌아도 중복 발송하지 않는다. */
-  warnedAt?: string;
+  /**
+   * 운영자가 /admin에서 지정·연장한 만료 인스턴트(epoch ms). JSON data가 아니라 별도
+   * 컬럼(invitation_meta.expires_at)에 저장된다. null = 미지정(= 예식일+3일 폴백).
+   */
+  expiresAt?: number | null;
 }
 
 export async function saveInvitationMeta(
   slug: string,
   data: Omit<InvitationMeta, 'publishedAt'>,
 ): Promise<void> {
-  const dir = getStoreDir();
-  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  assertSafeSlug(slug);
   const meta: InvitationMeta = { ...data, publishedAt: new Date().toISOString() };
-  await fs.writeFile(filePathFor(slug), JSON.stringify(meta, null, 2), { mode: 0o600 });
+  await db()
+    .prepare(
+      'INSERT INTO invitation_meta (slug, data, updated_at) VALUES (?1, ?2, ?3) ' +
+        'ON CONFLICT(slug) DO UPDATE SET data = ?2, updated_at = ?3',
+    )
+    .bind(slug, JSON.stringify(meta), Date.now())
+    .run();
 }
 
 export async function getInvitationMeta(slug: string): Promise<InvitationMeta | null> {
-  try {
-    const raw = await fs.readFile(filePathFor(slug), 'utf-8');
-    return JSON.parse(raw) as InvitationMeta;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw err;
-  }
+  assertSafeSlug(slug);
+  const row = await db()
+    .prepare('SELECT data, expires_at FROM invitation_meta WHERE slug = ?1')
+    .bind(slug)
+    .first<{ data: string; expires_at: number | null }>();
+  if (!row) return null;
+  const meta = JSON.parse(row.data) as InvitationMeta;
+  return { ...meta, expiresAt: row.expires_at ?? null };
 }
 
-/** 스케줄러가 전체 슬러그를 순회할 때 쓴다. */
-export async function listInvitationSlugs(): Promise<string[]> {
-  try {
-    const files = await fs.readdir(getStoreDir());
-    return files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -'.json'.length));
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
-    throw err;
+/**
+ * 운영자가 지정한 만료 인스턴트(epoch ms)를 저장한다. null이면 지정 해제(= 예식+3일 폴백).
+ * 메타 행이 없던 레거시 청첩장이면 최소 메타를 만들어 함께 기록한다.
+ */
+export async function setInvitationExpiresAt(
+  slug: string,
+  expiresAt: number | null,
+): Promise<void> {
+  assertSafeSlug(slug);
+  const now = Date.now();
+  const res = await db()
+    .prepare('UPDATE invitation_meta SET expires_at = ?2, updated_at = ?3 WHERE slug = ?1')
+    .bind(slug, expiresAt, now)
+    .run();
+  if ((res.meta?.changes ?? 0) === 0) {
+    const fallbackMeta: InvitationMeta = {
+      weddingDateTime: '',
+      publishedAt: new Date(now).toISOString(),
+    };
+    await db()
+      .prepare(
+        'INSERT INTO invitation_meta (slug, data, updated_at, expires_at) VALUES (?1, ?2, ?3, ?4) ' +
+          'ON CONFLICT(slug) DO UPDATE SET expires_at = ?4, updated_at = ?3',
+      )
+      .bind(slug, JSON.stringify(fallbackMeta), now, expiresAt)
+      .run();
   }
-}
-
-export async function markWarned(slug: string): Promise<void> {
-  const meta = await getInvitationMeta(slug);
-  if (!meta) return;
-  await saveInvitationMeta(slug, { ...meta, warnedAt: new Date().toISOString() });
 }
 
 export async function deleteInvitationMeta(slug: string): Promise<void> {
-  try {
-    await fs.unlink(filePathFor(slug));
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-  }
+  assertSafeSlug(slug);
+  await db().prepare('DELETE FROM invitation_meta WHERE slug = ?1').bind(slug).run();
 }

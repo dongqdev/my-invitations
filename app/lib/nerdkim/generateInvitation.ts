@@ -1,5 +1,4 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+import { TEMPLATES } from './templatesData';
 import { convert as romanizeHangul } from 'hangul-romanization';
 import { parse as parseYaml } from 'yaml';
 
@@ -18,15 +17,6 @@ import { parse as parseYaml } from 'yaml';
  * 주입하고, `js/private.js`(어댑터 버전)가 그 값으로 `/api/accounts/<slug>`·
  * `/api/contacts/<slug>`를 각각 fetch한다.
  */
-
-/** `next start`/`next dev` 프로세스는 항상 `app/` 안에서 실행된다(`lib/slug.ts`의
- * `getCustomDir()`과 동일 가정) — 번들러가 `__dirname`을 그대로 보존하지 않으므로
- * (Next 서버 번들에서 합성 경로로 치환됨, 실측) `process.cwd()` 기반으로 고정한다. */
-function getTemplatesDir(): string {
-  return (
-    process.env.MY_INVITATIONS_TEMPLATES_DIR ?? path.join(process.cwd(), 'lib', 'nerdkim-templates')
-  );
-}
 
 /**
  * `lib/nerdkim-templates/config.yaml`의 스키마. 세 테마 공통으로 폼과 무관하게
@@ -64,7 +54,7 @@ interface TemplateCopy {
 /** 매 생성마다 `config.yaml`을 새로 읽는다 — 파일 하나 읽는 비용은 무시할 만하고,
  * 문구를 고친 직후 서버 재시작 없이 바로 반영되는 쪽이 캐싱보다 유용하다. */
 async function loadTemplateCopy(): Promise<TemplateCopy> {
-  const raw = await fs.readFile(path.join(getTemplatesDir(), 'config.yaml'), 'utf-8');
+  const raw = TEMPLATES['config.yaml'];
   return parseYaml(raw) as TemplateCopy;
 }
 
@@ -278,6 +268,32 @@ function buildMapUrls(
   };
 }
 
+/**
+ * '오시는 길'에 넣을 임베드 지도 URL(iframe src). 네이버 지도 JS SDK는 도메인 등록된
+ * client key가 있어야 떠서, 키 없이도 뜨는 Google Maps "URL 방식"(output=embed)으로
+ * 바꾼다 — API 키/등록 불필요, 마커 표시, 인터랙티브.
+ *
+ * 위경도가 유효하면 `q=위도,경도`(+줌)로 정확한 핀을, 미입력(0)이면 주소(없으면
+ * 예식장명)를 `q=<검색어>`로 넣어 Google이 그 장소를 찾아 보여준다 — 폼으로 만든
+ * 청첩장은 위경도가 0이라도 주소만 있으면 지도가 뜬다. 좌표·주소·예식장명이 전부
+ * 비어 있을 때만 빈 문자열을 돌려주고 템플릿은 iframe 대신 폴백 문구를 유지한다.
+ */
+function buildMapEmbedUrl(
+  lat: number,
+  lng: number,
+  zoom: number,
+  venueAddress: string,
+  venueName: string,
+): string {
+  if (lat && lng) {
+    const z = zoom || 17;
+    return `https://maps.google.com/maps?q=${lat},${lng}&z=${z}&hl=ko&output=embed`;
+  }
+  const query = (venueAddress || venueName || '').trim();
+  if (!query) return '';
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=ko&output=embed`;
+}
+
 export interface GeneratedInvitation {
   /** 파일명(예: "index.html") → 파일 내용. */
   files: Map<string, string>;
@@ -305,6 +321,13 @@ export async function generateNerdkimInvitation(
 
   const venueAddressFull = [input.venueAddress, input.venueFloor].filter(Boolean).join(' ');
   const mapUrls = buildMapUrls(input.venueName, input.venueLat, input.venueLng);
+  const mapEmbedUrl = buildMapEmbedUrl(
+    input.venueLat,
+    input.venueLng,
+    input.venueMapZoom,
+    input.venueAddress,
+    input.venueName,
+  );
 
   const groomParents = `${input.groomFatherName}, ${input.groomMotherName}`
     .replace(/^,\s*|,\s*$/g, '')
@@ -363,6 +386,7 @@ export async function generateNerdkimInvitation(
 
     MAP_NAVER_URL: mapUrls.naver,
     MAP_KAKAO_URL: mapUrls.kakao,
+    MAP_EMBED_URL: mapEmbedUrl,
 
     WEDDING_DATE_KO: dateKo,
     WEDDING_DATETIME_KO: `${dateKo} ${timeKo}`,
@@ -449,7 +473,7 @@ export async function generateNerdkimInvitation(
   // 내용은 없는" 상자를 보여주는 대신 그 항목(제목+내용) 전체를 감춘다.
   // 템플릿의 {{#COND:KEY}}...{{/COND:KEY}} 블록이 이 표를 기준으로 사라지거나
   // 마커만 벗겨진다.
-  const emptyInfoKeys = new Set(
+  const emptyInfoKeys = new Set<string>(
     (['INFO_SUBWAY', 'INFO_BUS', 'INFO_PARKING', 'INFO_MEAL'] as const).filter((key) => {
       const raw = {
         INFO_SUBWAY: input.infoSubway,
@@ -461,10 +485,14 @@ export async function generateNerdkimInvitation(
     }),
   );
 
+  // 좌표도 없고 주소·예식장명도 전부 없어 임베드 URL을 못 만들 때만 지도(iframe)
+  // 블록을 통째로 지우고 기존 폴백 문구를 남긴다(주소만 있어도 지도는 뜬다).
+  if (!mapEmbedUrl) emptyInfoKeys.add('MAP_EMBED');
+
   const files = new Map<string, string>();
 
   for (const theme of THEME_FILES) {
-    let html = await fs.readFile(path.join(getTemplatesDir(), theme.file), 'utf-8');
+    let html = TEMPLATES[theme.file];
 
     html = applyConditionalBlocks(html, emptyInfoKeys);
 
@@ -514,7 +542,7 @@ async function inlineCss(html: string, themeFile: string): Promise<string> {
   const cssFile = themeFile.replace('.html', '.css');
   const linkPattern = new RegExp(`<link rel="stylesheet" href="css/${cssFile}" />`);
   if (!linkPattern.test(html)) return html;
-  const css = await fs.readFile(path.join(getTemplatesDir(), 'css', cssFile), 'utf-8');
+  const css = TEMPLATES[`css/${cssFile}`];
   return html.replace(linkPattern, `<style>\n${css}\n</style>`);
 }
 
@@ -531,11 +559,9 @@ async function inlineJs(
   }[themeFile];
   if (!themeJsFile) return html;
 
-  const [configJs, privateJs, themeJs] = await Promise.all([
-    fs.readFile(path.join(getTemplatesDir(), 'js', 'config.js'), 'utf-8'),
-    fs.readFile(path.join(getTemplatesDir(), 'js', 'private.js'), 'utf-8'),
-    fs.readFile(path.join(getTemplatesDir(), 'js', themeJsFile), 'utf-8'),
-  ]);
+  const configJs = TEMPLATES['js/config.js'];
+  const privateJs = TEMPLATES['js/private.js'];
+  const themeJs = TEMPLATES[`js/${themeJsFile}`];
 
   const dataScript =
     `window.__WEDDING__=${embedJson(weddingJson)};` +

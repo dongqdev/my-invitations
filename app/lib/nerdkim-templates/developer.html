@@ -223,6 +223,7 @@
 
     <!-- 네이버 지도 embed. 키가 있으면 js/config.js가 지도를 그린다. -->
     <div class="map-embed" id="naverMap" aria-label="예식장 위치 지도">
+      {{#COND:MAP_EMBED}}<iframe class="map-embed-frame" src="{{MAP_EMBED_URL}}" title="예식장 위치 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>{{/COND:MAP_EMBED}}
       <div class="map-note">// 네이버 지도 혹은 카카오맵 버튼으로 길찾기를 열어주세요</div>
     </div>
 
